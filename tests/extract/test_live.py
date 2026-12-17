@@ -3,11 +3,9 @@ import subprocess
 from types import SimpleNamespace
 
 import imageio_ffmpeg
-
 import numpy as np
 import pandas as pd
 import pytest
-
 from synthetic_broadcast import make_broadcast
 from test_calibration import calibration
 
@@ -34,8 +32,9 @@ SECRET_URL = "srt://127.0.0.1:9000?passphrase=TOPSECRET123&streamid=KEY456"
 class FakeSource:
     """Stands in for LiveSource: yields numbered blank frames, no FFmpeg."""
 
-    def __init__(self, n_frames=8, width=64, height=48, fps=25.0):
+    def __init__(self, n_frames=8, width=64, height=48, fps=25.0, stalls=False):
         self.n_frames = n_frames
+        self.ended = not stalls  # a stalled source ends its frames without ending
         self.width, self.height, self.fps = width, height, fps
         self.stats = LiveStats()
         self.closed = False
@@ -78,6 +77,24 @@ def use_source(monkeypatch, source):
 
     monkeypatch.setattr(live, "LiveSource", factory)
     return created
+
+
+def use_sources(monkeypatch, *sources):
+    """One source per connection. An exception in the list is raised instead."""
+    queue = list(sources)
+    monkeypatch.setattr(live, "_RETRY_SLEEP_S", 0.0)
+
+    def factory(url, record_to=None, stride=1, buffer=8, open_timeout_s=60.0):
+        if not queue:
+            raise ValueError("No video stream")
+        item = queue.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        if record_to is not None:
+            record_to.write_bytes(b"ts")
+        return item
+
+    monkeypatch.setattr(live, "LiveSource", factory)
 
 
 def config_for(detector, stride=1):
@@ -194,7 +211,11 @@ def test_without_a_mapper_the_session_is_saved_and_the_next_command_printed(
     fake_video(monkeypatch, 6)
     messages = []
     result = run_live(
-        SECRET_URL, tmp_path, config_for(FakeDetector()), status=messages.append
+        SECRET_URL,
+        tmp_path,
+        config_for(FakeDetector()),
+        status=messages.append,
+        reconnect_timeout_s=0,
     )
     assert result is None
     assert (tmp_path / "live" / "part-001" / "recording.mp4").is_file()
@@ -283,6 +304,15 @@ def test_a_killed_part_is_checked_against_the_last_detected_frame():
     check_frame_count(stale, 10, "recording", None)  # nothing detected yet
 
 
+def test_live_finish_skips_a_part_that_never_received_a_frame(tmp_path):
+    store = LiveStore.create(tmp_path / "live", detect_stride=1)
+    store.start_part(64, 48, 25.0)
+    store.finish("complete")
+    messages = []
+    assert finish_live(tmp_path, SimpleNamespace(), messages.append) == []
+    assert "no frames" in " ".join(messages)
+
+
 def test_live_finish_refuses_a_video_that_does_not_fit_the_detections(
     tmp_path, monkeypatch
 ):
@@ -339,3 +369,83 @@ def test_stopping_early_keeps_the_count_and_the_recording_in_step(
     received = source.stats.received
     assert received >= 1
     assert abs(live._video_frames(video) - received) <= 1
+
+
+def run_quietly(tmp_path, monkeypatch, *sources, **options):
+    use_sources(monkeypatch, *sources)
+    fake_video(monkeypatch, options.pop("video_frames", 4))
+    messages = []
+    options.setdefault("reconnect_timeout_s", 0.05)
+    run_live(
+        "srt://127.0.0.1:9000",
+        tmp_path,
+        config_for(FakeDetector()),
+        status=messages.append,
+        **options,
+    )
+    return LiveStore.open(tmp_path / "live"), "\n".join(messages)
+
+
+def test_a_stall_ends_the_part_and_a_new_connection_starts_the_next(
+    tmp_path, monkeypatch
+):
+    store, text = run_quietly(
+        tmp_path,
+        monkeypatch,
+        FakeSource(n_frames=4, stalls=True),
+        FakeSource(n_frames=4, width=96, height=54, fps=50.0),
+    )
+    assert store.state == "complete"
+    assert [(p["part"], p["width"], p["received"]) for p in store.parts] == [
+        (1, 64, 4),
+        (2, 96, 4),
+    ]
+    assert store.load_detections(1).frame.tolist() == [0, 1, 2, 3]
+    assert store.load_detections(2).frame.tolist() == [0, 1, 2, 3]  # counted from 0
+    assert "no frames" in text and "waiting" in text and "part 2" in text
+
+
+def test_reconnecting_gives_up_after_the_timeout(tmp_path, monkeypatch):
+    store, text = run_quietly(tmp_path, monkeypatch, FakeSource(n_frames=4))
+    assert len(store.parts) == 1 and store.state == "complete"
+    assert "gave up" in text
+
+
+def test_ctrl_c_while_waiting_ends_the_session_cleanly(tmp_path, monkeypatch):
+    store, text = run_quietly(
+        tmp_path,
+        monkeypatch,
+        FakeSource(n_frames=4),
+        KeyboardInterrupt(),
+        reconnect_timeout_s=900,
+    )
+    assert store.state == "complete" and len(store.parts) == 1
+    assert store.load_detections(1).frame.tolist() == [0, 1, 2, 3]
+    assert "stopping" in text
+
+
+def test_max_seconds_does_not_wait_for_a_new_connection(tmp_path, monkeypatch):
+    store, text = run_quietly(
+        tmp_path,
+        monkeypatch,
+        FakeSource(n_frames=40),
+        FakeSource(n_frames=4),
+        max_seconds=0,
+        reconnect_timeout_s=900,
+        video_frames=1,
+    )
+    assert len(store.parts) == 1
+    assert "new connection" not in text
+
+
+def test_free_disk_space_is_printed_and_low_space_warned(tmp_path, monkeypatch):
+    from collections import namedtuple
+
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(live.shutil, "disk_usage", lambda path: usage(1, 1, 8 * 10**9))
+    _, text = run_quietly(tmp_path, monkeypatch, FakeSource(n_frames=4))
+    assert "8 GB free" in text and "warning" in text.lower()
+
+    monkeypatch.setattr(live.shutil, "disk_usage", lambda path: usage(1, 1, 90 * 10**9))
+    _, text = run_quietly(tmp_path / "again", monkeypatch, FakeSource(n_frames=4))
+    assert "90 GB free" in text and "warning" not in text.lower()

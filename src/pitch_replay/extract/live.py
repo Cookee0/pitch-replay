@@ -7,6 +7,7 @@ session can be run through the normal extraction pipeline.
 """
 
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -293,8 +294,12 @@ def finish_live(out_dir: Path, config, status: Callable[[str], None] | None = No
     for info in store.parts:
         part = info["part"]
         try:
-            video = ensure_video(store, part, status)
             detections = store.load_detections(part)
+            if not info["received"] and not len(detections):
+                if status:
+                    status(f"part {part}: no frames, skipped")
+                continue
+            video = ensure_video(store, part, status)
             check_frame_count(
                 info,
                 _video_frames(video),
@@ -317,6 +322,109 @@ def finish_live(out_dir: Path, config, status: Callable[[str], None] | None = No
     return clips
 
 
+def _record_part(
+    source,
+    store: LiveStore,
+    detector,
+    batch: int,
+    stride: int,
+    deadline: float | None,
+    chunk_seconds: float,
+    stall_timeout_s: float,
+    status,
+) -> str:
+    """Detect one connection and save its chunks. Returns why it ended.
+
+    ``"limit"``: the time limit passed. ``"ended"``: the sender closed the stream.
+    ``"stalled"``: no frames for ``stall_timeout_s`` seconds.
+    """
+    number = store.start_part(source.width, source.height, source.fps)
+    rows, pending = [], []
+    reason = "ended"
+
+    def detect_pending():
+        rows.append(detector.detect(pending))
+        source.stats.detected += len(pending)
+        pending.clear()
+
+    def save_chunk():
+        if rows:
+            store.append(pd.concat(rows, ignore_index=True))
+            rows.clear()
+        store.update(source.stats)
+
+    started = last = last_chunk = time.perf_counter()
+    if status:
+        status(
+            f"part {number}: receiving {source.width}x{source.height} @ "
+            f"{source.fps:g} fps; detecting every {stride} frame(s); Ctrl+C to finish"
+        )
+    try:
+        for item in source.frames(timeout_s=stall_timeout_s):
+            pending.append(item)
+            if len(pending) >= batch:
+                detect_pending()
+            now = time.perf_counter()
+            if now - last_chunk >= chunk_seconds:
+                save_chunk()
+                last_chunk = now
+            if status and now - last >= 5:
+                s = source.stats
+                status(
+                    f"{s.received} frames in, {s.detected} detected, "
+                    f"{s.dropped} dropped, {now - started:.0f}s"
+                )
+                last = now
+            if deadline is not None and now >= deadline:
+                reason = "limit"
+                break
+        else:
+            reason = "ended" if source.ended else "stalled"
+        if pending:
+            detect_pending()
+    finally:
+        try:
+            source.stop()
+        finally:
+            source.close()
+        save_chunk()
+        if status:
+            s = source.stats
+            status(
+                f"part {number} finished: {s.received} frames, {s.detected} detected, "
+                f"{s.dropped} dropped"
+            )
+    return reason
+
+
+_RETRY_SLEEP_S = 2.0
+
+
+def _wait_for_connection(open_source, store, reconnect_timeout_s, status):
+    """Try to open the stream again until ``reconnect_timeout_s`` has passed."""
+    give_up = time.perf_counter() + reconnect_timeout_s
+    while True:
+        remaining = give_up - time.perf_counter()
+        if remaining <= 0:
+            return None
+        store.part_dir(store.next_part).mkdir(parents=True, exist_ok=True)
+        try:
+            return open_source(min(60.0, remaining))
+        except ValueError:
+            time.sleep(min(_RETRY_SLEEP_S, max(0.0, give_up - time.perf_counter())))
+
+
+def _check_disk(path: Path, status):
+    free = shutil.disk_usage(path).free
+    if status:
+        status(f"{free / 1e9:.0f} GB free on the disk of {path}")
+        if free < 20 * 10**9:
+            status(
+                "warning: less than 20 GB free. 90 minutes at 6 Mbit/s need about 4 GB "
+                "for the recording and as much again for the MP4 copy"
+            )
+
+
 def run_live(
     url: str,
     out_dir: Path,
@@ -325,6 +433,7 @@ def run_live(
     status: Callable[[str], None] | None = None,
     chunk_seconds: float = 30.0,
     stall_timeout_s: float = 30.0,
+    reconnect_timeout_s: float = 900.0,
 ):
     """Detect a live stream as it arrives and save the detections as it goes.
 
@@ -332,8 +441,12 @@ def run_live(
     ``config.detect_stride``-th frame and dropping the oldest backlog when it
     still falls behind. Every ``chunk_seconds`` the detections are written to
     the session folder ``out_dir/live``, so a crash loses at most one chunk.
-    Mapping, roles and clean-up run once the stream ends (or after
-    ``max_seconds`` / Ctrl+C), on the recorded copy.
+
+    A stall (no frames for ``stall_timeout_s``) or a lost connection ends the
+    part; then a new connection is awaited for ``reconnect_timeout_s`` and
+    starts the next part. Ctrl+C, ``max_seconds`` or giving up ends the session.
+    Afterwards each part is analysed on its recorded copy, if ``config.mapper``
+    is set; otherwise the session is only saved.
     """
     from .detect import RFDetrDetector
 
@@ -342,6 +455,7 @@ def run_live(
     session = out_dir / "live"
     if LiveStore.has_parts(session):
         raise FileExistsError(f"{session} already holds a live session")
+    _check_disk(out_dir, status)
     detector = config.detector or RFDetrDetector(device=config.device)
     stride = config.detect_stride
     batch = max(1, getattr(detector, "batch", 4))
@@ -352,74 +466,71 @@ def run_live(
     blank = np.zeros((720, 1280, 3), np.uint8)
     detector.detect([(i, blank) for i in range(batch)])
     store = LiveStore.create(session, stride)
-    state, source = "failed", None
-    rows, pending = [], []
+    deadline = None if max_seconds is None else time.perf_counter() + max_seconds
 
-    def save_chunk():
-        if rows:
-            store.append(pd.concat(rows, ignore_index=True))
-            rows.clear()
-        store.update(source.stats)
+    def open_source(open_timeout_s):
+        return LiveSource(
+            url,
+            store.recording(store.next_part),
+            stride,
+            buffer=2 * batch,
+            open_timeout_s=open_timeout_s,
+        )
 
+    state = "failed"
     try:
         store.part_dir(store.next_part).mkdir(parents=True, exist_ok=True)
-        source = LiveSource(
-            url, store.recording(store.next_part), stride, buffer=2 * batch
-        )
-        store.start_part(source.width, source.height, source.fps)
-        started = last = last_chunk = time.perf_counter()
         if status:
-            status(
-                f"receiving {source.width}x{source.height} @ {source.fps:g} fps "
-                f"from {safe_url(url)}; detecting every {stride} frame(s); "
-                "Ctrl+C to finish"
+            status(f"waiting for the stream at {safe_url(url)}")
+        source = open_source(60.0)
+        while source is not None:
+            reason = _record_part(
+                source,
+                store,
+                detector,
+                batch,
+                stride,
+                deadline,
+                chunk_seconds,
+                stall_timeout_s,
+                status,
             )
-        try:
-            for item in source.frames(timeout_s=stall_timeout_s):
-                pending.append(item)
-                if len(pending) >= batch:
-                    rows.append(detector.detect(pending))
-                    source.stats.detected += len(pending)
-                    pending.clear()
-                now = time.perf_counter()
-                if now - last_chunk >= chunk_seconds:
-                    save_chunk()
-                    last_chunk = now
-                if status and now - last >= 5:
-                    s = source.stats
-                    status(
-                        f"{s.received} frames in, {s.detected} detected, "
-                        f"{s.dropped} dropped, {now - started:.0f}s"
-                    )
-                    last = now
-                if max_seconds is not None and now - started >= max_seconds:
-                    break
-            if pending:
-                rows.append(detector.detect(pending))
-                source.stats.detected += len(pending)
-                pending.clear()
-        except KeyboardInterrupt:
+            if reason == "limit":
+                break
             if status:
-                status("stopping")
+                status(
+                    f"no frames for {stall_timeout_s:g} s (stalled)"
+                    if reason == "stalled"
+                    else "the stream ended"
+                    if reconnect_timeout_s <= 0
+                    else "connection lost"
+                )
+                if reconnect_timeout_s > 0:
+                    status(
+                        f"waiting up to {reconnect_timeout_s:g} s for a new "
+                        "connection; Ctrl+C to finish"
+                    )
+            source = _wait_for_connection(
+                open_source, store, reconnect_timeout_s, status
+            )
+            if source is None and status and reconnect_timeout_s > 0:
+                status("no new connection: gave up, finishing the session")
+        state = "complete"
+    except KeyboardInterrupt:
+        if status:
+            status("stopping")
         state = "complete"
     finally:
-        if source is not None:
-            try:
-                source.stop()
-            finally:
-                source.close()
-            save_chunk()
         store.finish(state)
-    stats = source.stats
-    if not stats.received:
+    received = sum(p["received"] for p in store.parts)
+    if not received:
         raise ValueError("The stream delivered no frames")
     if status:
-        status(
-            f"stream ended: {stats.received} frames, {stats.detected} detected, "
-            f"{stats.dropped} dropped"
-        )
+        status(f"session finished: {len(store.parts)} part(s), {received} frames")
     if config.mapper is None:
-        ensure_video(store, 1, status)
+        for info in store.parts:
+            if info["received"]:
+                ensure_video(store, info["part"], status)
         if status:
             status(
                 f"saved in {session}. Analyse it with: pitch-replay live-finish "

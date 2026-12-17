@@ -112,6 +112,18 @@ def _parser():
     )
     live.add_argument("--detect-stride", type=int, default=2)
     live.add_argument("--max-seconds", type=float)
+    live.add_argument(
+        "--stall-timeout",
+        type=float,
+        default=30.0,
+        help="seconds without frames before the connection counts as lost",
+    )
+    live.add_argument(
+        "--reconnect-timeout",
+        type=float,
+        default=900.0,
+        help="seconds to wait for a new connection before the session ends",
+    )
     live.add_argument("--model-size", default="nano")
     live.add_argument("--resolution", type=int, default=768)
     live.add_argument(
@@ -162,6 +174,8 @@ def _live_command(args):
         cfg,
         args.max_seconds,
         status=lambda m: print(m, flush=True),
+        stall_timeout_s=args.stall_timeout,
+        reconnect_timeout_s=args.reconnect_timeout,
     )
 
 

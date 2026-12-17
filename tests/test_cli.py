@@ -223,6 +223,19 @@ def test_live_without_pitch_weights_only_records(tmp_path, monkeypatch):
     monkeypatch.setattr("pitch_replay.extract.detect.RFDetrDetector", Mock())
     assert main(["live", "srt://127.0.0.1:9000", "-o", str(tmp_path)]) == 0
     assert run.call_args.args[2].mapper is None
+    assert run.call_args.kwargs["stall_timeout_s"] == 30.0
+    assert run.call_args.kwargs["reconnect_timeout_s"] == 900.0
+
+
+def test_live_timeouts_can_be_set(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    run = Mock()
+    monkeypatch.setattr("pitch_replay.extract.live.run_live", run)
+    monkeypatch.setattr("pitch_replay.extract.detect.RFDetrDetector", Mock())
+    args = ["live", "srt://127.0.0.1:9000", "-o", str(tmp_path)]
+    assert main([*args, "--stall-timeout", "10", "--reconnect-timeout", "60"]) == 0
+    assert run.call_args.kwargs["stall_timeout_s"] == 10.0
+    assert run.call_args.kwargs["reconnect_timeout_s"] == 60.0
 
 
 def test_live_finish_needs_calibration_or_weights(tmp_path, capsys):
