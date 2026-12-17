@@ -32,7 +32,7 @@ Numbers have three digits and are never reused. New plans start from
 `plans/done/` only when its status is `done` and every acceptance check is ticked; then change its
 link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 
-- [001 Live session safety](plans/open/001-live-session-safety.md)
+- [001 Live session safety](plans/done/001-live-session-safety.md)
 - [002 Full-match performance](plans/open/002-full-match-performance.md)
 - [003 Match periods](plans/open/003-match-periods.md)
 - [004 Saved analyses](plans/open/004-saved-analyses.md)
@@ -77,7 +77,8 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 ## Extraction modules
 
 - `pipeline.py`: runs all stages, caches them and publishes the result.
-- `live.py`: receives a stream and detects while it arrives.
+- `live.py`: receives a stream, detects while it arrives, and analyses a saved session (`live-finish`).
+  `live_store.py`: the session folder with its parts and saved detection chunks.
 - `video.py`: frame reader. `shots.py`: camera cuts. `detect.py`: people and ball detection.
 - `track.py`: tracking. `cleanup.py`: stitching and smoothing. `ball.py`: ball path.
 - `teams.py`: kit colours and roles.

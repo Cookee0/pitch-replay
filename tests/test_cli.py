@@ -2,6 +2,7 @@ import json
 from unittest.mock import Mock
 
 import imageio_ffmpeg
+import pytest
 
 from pitch_replay.cli import main
 from pitch_replay.synthetic import synthetic_clip
@@ -213,3 +214,41 @@ def test_extract_missing_extra_one_line(tmp_path, monkeypatch, capsys):
         == 2
     )
     assert "pip install" in capsys.readouterr().err
+
+
+def test_live_without_pitch_weights_only_records(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    run = Mock()
+    monkeypatch.setattr("pitch_replay.extract.live.run_live", run)
+    monkeypatch.setattr("pitch_replay.extract.detect.RFDetrDetector", Mock())
+    assert main(["live", "srt://127.0.0.1:9000", "-o", str(tmp_path)]) == 0
+    assert run.call_args.args[2].mapper is None
+    assert run.call_args.kwargs["stall_timeout_s"] == 30.0
+    assert run.call_args.kwargs["reconnect_timeout_s"] == 900.0
+
+
+def test_live_timeouts_can_be_set(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    run = Mock()
+    monkeypatch.setattr("pitch_replay.extract.live.run_live", run)
+    monkeypatch.setattr("pitch_replay.extract.detect.RFDetrDetector", Mock())
+    args = ["live", "srt://127.0.0.1:9000", "-o", str(tmp_path)]
+    assert main([*args, "--stall-timeout", "10", "--reconnect-timeout", "60"]) == 0
+    assert run.call_args.kwargs["stall_timeout_s"] == 10.0
+    assert run.call_args.kwargs["reconnect_timeout_s"] == 60.0
+
+
+def test_live_finish_needs_calibration_or_weights(tmp_path, capsys):
+    assert main(["live-finish", str(tmp_path)]) == 2
+    assert "calibration" in capsys.readouterr().err
+
+
+def test_live_finish_analyses_the_saved_session(tmp_path, monkeypatch):
+    pytest.importorskip("cv2")
+    finish = Mock()
+    monkeypatch.setattr("pitch_replay.extract.live.finish_live", finish)
+    monkeypatch.setattr("pitch_replay.extract.calibration.load_calibration", Mock())
+    monkeypatch.setattr("pitch_replay.extract.calibration.KeyframeFlowMapper", Mock())
+    assert main(["live-finish", str(tmp_path), "--calibration", "c.json"]) == 0
+    assert finish.call_args.args[0] == tmp_path
+    assert finish.call_args.args[1].mapper is not None

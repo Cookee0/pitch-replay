@@ -160,3 +160,31 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   "first run on GitHub is green") is not finished, even if the code is.
 - Rejected: Moving a plan when the code is finished, because the folder would then say "done" while a
   check is still open.
+
+## D-015: A live session is a folder of parts, saved as it arrives
+- Date: 2026-12-17
+- Status: active
+- Plan: 001
+- Decision: `live` writes `<output>/live/` with `session.json`, and one `part-NNN/` per connection holding
+  `recording.ts`, `detections-NNNNN.parquet` chunks (about 30 s each) and, after analysis, `clip/`. Parts are
+  never joined, because size or frame rate may differ. A folder with a session that has parts is never
+  overwritten. `live-finish FOLDER` analyses all parts from the saved data and never detects again. The
+  stream URL is never stored or printed in full (`safe_url`).
+- Reason: M-004: a crash lost every detection. Reconnects restart frame numbers at 0, so each connection
+  needs its own recording and clip.
+- Consequence: `live` no longer writes a clip to the output folder itself, and `--pitch-weights` is
+  optional. The output moved from `-o/live-recording.mp4` to `-o/live/part-001/recording.mp4`.
+- Rejected: Joining equal parts: it needs a gap policy, and plan 003 (match periods) is the better place.
+  One folder per run with overwriting: it would destroy a recording by one wrong command.
+
+## D-016: The video must match the counted frames
+- Date: 2026-12-17
+- Status: active
+- Plan: 001
+- Decision: Before analysis the MP4's frame count must equal the stream's `received` within one frame, or the
+  command stops and names both numbers. A session that was killed has no final count; there the video must
+  reach the last detected frame. On Ctrl+C, `--max-seconds` and errors FFmpeg is asked to finish (`q`) and
+  frames are counted until its output ends.
+- Reason: Detections are stored by frame number. A shifted video would draw boxes on wrong frames and the
+  numbers would still look plausible.
+- Rejected: Killing FFmpeg at once: the count and the recording would differ for no real reason.

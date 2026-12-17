@@ -44,7 +44,7 @@ set its status to `fixed`.
 
 ## M-004: Live detections exist only in memory
 - Date: 2026-12-17
-- Status: open, plan 001
+- Status: fixed in plan 001
 - What happened: Found by reading `run_live`: a crash before the end loses all detections.
 - Cause: Results are collected in a list and passed on only after the stream ends.
 - Rule: Long-running work must save its progress to disk regularly.
@@ -80,3 +80,25 @@ set its status to `fixed`.
   some and moved the others into plan 014, so the index still had to be updated with every status.
 - Cause: "Written as a plan" was treated as if it were done.
 - Rule: When the user approves something, do it. If you only plan it, say so clearly and ask.
+
+## M-009: `uv pip install` in a worktree changed the main folder's environment
+- Date: 2026-12-17
+- Status: fixed in plan 001
+- What happened: `uv pip install -e ".[dev,extract]"` run in a new worktree printed "Using Python 3.12 environment at:
+  ...\pitch-replay\.venv", i.e. the main folder's venv. The main folder's editable install then pointed
+  at the worktree, and the worktree's own venv had no pytest.
+- Cause: The shell had `VIRTUAL_ENV` set to the main venv, and `uv pip` prefers it over the `.venv` in the
+  current folder.
+- Rule: In a worktree run `uv pip install --python .\.venv\Scripts\python.exe -e ".[dev,extract]"`, and check
+  that the first line names the worktree. Check `import pitch_replay; print(pitch_replay.__file__)` in both
+  folders. AGENTS.md now shows this command.
+
+## M-010: Test data used a detection class the detectors never produce
+- Date: 2026-12-17
+- Status: fixed in plan 001
+- What happened: `LiveStore` forced the column `cls` to integers, and its tests used `cls=0`. Real detectors
+  write names such as "person" and "ball", so the first real chunk would have failed on saving.
+- Cause: The column types were assumed from the column name. The detector code was read only after the
+  tests existed.
+- Rule: Before you write test data for a table, look at what the producer really writes. Use a row from
+  `FakeDetector` or `RFDetrDetector`, not a made-up value.

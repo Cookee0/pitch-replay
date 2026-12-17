@@ -206,17 +206,54 @@ cover detectors, pitch mappers, stats and renderer layers.
 
 `extract` also accepts `--detect-stride N` (detect every Nth frame, interpolate
 tracks between). `live` reads a stream instead of a file: detection runs while
-the stream arrives and the rest of extraction runs when it ends. Live mode
-needs `--pitch-weights`, because a keyframe calibration needs a finished video.
+the stream arrives, and everything received is saved to disk as it comes, so a
+crash or a lost connection does not lose the match.
 
 ```sh
 # OBS: Settings > Stream > Custom, Server srt://127.0.0.1:9000 (nothing leaves your PC)
-uv run --no-editable --extra extract pitch-replay live srt://127.0.0.1:9000 -o build/live --pitch-weights WEIGHTS.pt
+uv run --no-editable --extra extract pitch-replay live srt://127.0.0.1:9000 -o build/live
 ```
 
-Start the command first (it listens), then start streaming in OBS; Ctrl+C or
+Start the command first (it listens), then start streaming in OBS. Ctrl+C or
 `--max-seconds` ends the session. Detection is dropped, never queued, when it
-falls behind. The raw stream is saved as `build/live/live-recording.mp4`.
+falls behind. The command prints the free disk space and warns below 20 GB:
+90 minutes at 6 Mbit/s need about 4 GB for the recording and as much again for
+the MP4 copy.
+
+Without `--pitch-weights`, `live` only records: it saves the session, makes the
+MP4 and prints the next command. A pitch calibration needs the finished video
+(plan 012), so this is the normal way until then. Analyse the saved session with
+`live-finish`; it never detects again:
+
+```sh
+uv run --no-editable --extra extract pitch-replay live-finish build/live --calibration calibration.json
+# or with a pitch model: ... live-finish build/live --pitch-weights WEIGHTS.pt
+```
+
+**Connection loss.** If no frame arrives for `--stall-timeout` seconds (default
+30) or the sender disconnects, the current part ends. The command then waits up
+to `--reconnect-timeout` seconds (default 900, longer than the usual wait in one
+half) for a new connection, which starts the next part. Ctrl+C ends the session.
+Every change of state is printed. The stream URL is never saved or printed in
+full, because it can contain a key.
+
+**What is saved**, in `build/live/live/`:
+
+```
+session.json                   state, detect stride, per part: size, fps, frame counts
+part-001/recording.ts          the raw stream; recording.mp4 is made from it
+part-001/detections-00001.parquet   about 30 seconds of detections each
+part-001/clip/                 the analysed clip (after live-finish)
+part-002/...                   after a reconnect
+```
+
+**Recovery.** After a crash or kill, run `live-finish` on the same folder: the
+saved detections and the recording are used, also when `session.json` still says
+`recording`. Parts are analysed separately because a new connection may have a
+different size or frame rate; they are not joined. `live-finish` stops with an
+error naming both numbers if the MP4 and the counted frames differ by more than
+one frame, because boxes would be drawn on wrong frames. A folder that already
+holds a session is never overwritten: use a new `-o` folder.
 
 ## Licence and troubleshooting
 
