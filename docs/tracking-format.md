@@ -145,6 +145,11 @@ but an older program version cannot open a file that has the key (decision D-017
 `end_frame`, `home`/`away` (+1 attacks toward +x, -1 toward -x; absent when
 unknown) and `source` (`metadata`, `inferred` or null).
 
+**With periods, do not read the top-level `attack_directions` of `stats`.** It is
+still the whole-clip value, taken from `home_attacks` or inferred over all frames.
+After a change of ends it can be unknown, or, if one half has far more frames,
+a confident but wrong "inferred" direction. Use `periods` instead.
+
 Optional `view.parquet` has `frame` (int32) and `polygon` (list of float32),
 where polygon is flat `x0,y0,x1,y1,...` in pitch metres. Each row is a convex,
 nondegenerate polygon of 3–8 vertices, in either winding, describing the

@@ -169,7 +169,9 @@ pitch-replay periods build/match        # no times: print the halves
 
 `--home-attacks-first` is the direction of the home team in the first half;
 the second half gets the opposite. Without it each half is inferred from its
-own frames. The command replaces any existing halves and rewrites only
+own frames. In the JSON of `stats`, read `periods` for such a clip; the top-level
+`attack_directions` stays the whole-clip value and can be wrong after a change of
+ends. The command replaces any existing halves and rewrites only
 `match.json`; `frames.parquet` is not touched. Clips with halves cannot be
 opened by older program versions; clips without halves still can.
 

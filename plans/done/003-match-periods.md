@@ -1,6 +1,6 @@
 # 003: Match periods and attacking direction
 
-- Status: in progress
+- Status: done
 - Depends on: the separate team colour work is finished and the user confirms it
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -122,7 +122,7 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished: 2026-12-17 / 2026-12-17 (review pending, see below).
+- Started / finished: 2026-12-17 / 2026-12-17.
 - What was built:
   - `Period` and `MatchMeta.periods` with validation (`validate_periods`), save and load (step 1).
   - `stats.attack_directions_at`, `direction_source_at`, `period_directions`, cached per clip and keyed
@@ -160,4 +160,17 @@ Fill this in **while** working, not afterwards.
   - Merging: main moved on after the base commit (plan 001 was merged, `cabda7a`) and changes
     `cli.py` and `README.md` too, so expect small conflicts there. Log numbers here (D-017..D-019,
     M-011) follow main's D-016 and M-010; compare with the target branch again before merging.
-- Review:
+- Review: model Sonnet (plan changes `tracking.py`, `stats.py`, `extract/`), verdict PASS, 1 round, no
+  blocking findings. The reviewer did not run `tools/check.py` or the old-clip comparison; both were run
+  by the author (results above). Smaller findings, each checked in the code:
+  1. Top-level `summary()["attack_directions"]` stays whole-clip when periods exist (confirmed: halves of
+     80/20 frames with swapped ends still gave one "inferred" direction). Accepted as a documentation
+     fix: the plan says to keep the key, so its value is unchanged; `docs/tracking-format.md` and the
+     README now say to read `periods` instead.
+  2. `load_clip` reads `match.json` without `encoding="utf-8"`. Rejected: the line is old and untouched,
+     and `json.dumps` writes ASCII only, so the encoding cannot change the result. Not part of this plan.
+  3. Keeper falls back to `labels[tid]` when a period lacks one team. Rejected: it is the behaviour the
+     old code had for the same case, no concrete failure exists, and a "yellow keeper" cluster cannot be
+     tested deterministically. Left as is.
+  4. `home` is "the team on the left at the start" regardless of `--home-attacks-first`. Rejected as a
+     finding: it is a known limit already listed under "Left open" and in `docs/extract.md`.
