@@ -27,7 +27,7 @@ def fake_ffmpeg(folder, code):
         starter.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
     else:
         starter = folder / "fake-ffmpeg"
-        starter.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
+        starter.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8")
         starter.chmod(0o755)
     return starter
 
