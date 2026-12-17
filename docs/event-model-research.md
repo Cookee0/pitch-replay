@@ -3,9 +3,9 @@
 Question: can a trained model find **tackles, headers, shots and crosses** in this project's footage, and do
 the licences allow it?
 
-**Status: desk research is finished; the measurement on the user's footage (plan step 5) has not been done.**
-Everything below is therefore *reported by others* or *read from the repositories*. Nothing was run. The
-recommendation at the end is provisional.
+**Status: desk research is finished. The T-DEED checkpoint was downloaded and run once on a 27-second demo clip
+(speed and memory only, section 3.2). The accuracy measurement on tagged footage (plan step 5) has not been done.**
+All accuracy figures below are therefore *reported by the authors*. The recommendation at the end is provisional.
 
 All links were opened on **2026-12-17** unless another date is given. "Not stated" means that I looked in the
 named source and did not find it, not that it does not exist.
@@ -29,8 +29,8 @@ named source and did not find it, not that it does not exist.
 
 ## 2. Candidates
 
-"Weights" below means what the repository says. **No link to weights was opened and nothing was downloaded**
-(plan step 4 needs the user's approval first).
+"Weights" below means what the repository says. On 2026-12-17 the user approved downloading T-DEED. Only its
+`SoccerNetBall_challenge1` checkpoint (47 MB) was downloaded. The other links were not opened.
 
 | | A. T-DEED | B. SoccerNet team-spotting kit | C. 2024 baseline | D. 2023 winner |
 |---|---|---|---|---|
@@ -116,16 +116,36 @@ Caveats that cut the numbers further:
 
 ### 3.2 Measured here
 
-None. See section 5.
+Only speed and memory, and only a smoke test. **Accuracy was not measured**: the demo clip has no tags, and I did
+not compare the output with the footage.
+
+Setup, 2026-12-17: RTX 2080 (8 GB), T-DEED commit `d953b4d`, checkpoint `SoccerNetBall_challenge1`, frames resized
+to 796 x 448, `demo-video/demo.mp4` (804 frames, 30 fps, 1920 x 1080, about 27 s), threshold 0.3, in the
+separate environment `build/tdeed-env` (torch 2.3.1 + CUDA 12.1).
+
+| Batch size | Wall time incl. model load | Peak GPU memory (PyTorch) |
+|---|---|---|
+| 4 (the repository's default) | 51.8 s | **9578 MB**, more than the 8 GB card; Windows spilled into shared memory |
+| 1 | 16.3 s | 2436 MB |
+
+Reading: with batch size 1 the model fits easily and runs faster than real time on this clip. Extrapolated naively,
+a 90-minute match would take about 90 x 60 / 27 x 16 s, roughly 54 minutes. That is an extrapolation from one
+short clip, not a measurement. It produced 13 detections on the demo clip (Pass, Drive, Cross, Header, High
+Pass, Out); nobody has checked them.
+
+Two changes to the foreign code, made only in the ignored copy in `build/`: `pretrained=True` became `False` in
+`model/model.py` (the checkpoint overwrites the backbone anyway, and `True` would download more weights), and
+`batch_size` in the config was set to 1.
+
+The model was trained on 25 fps video and runs on every second frame (12.5 fps). The demo clip is 30 fps, so
+timing is slightly different from training. Convert the user's footage to 25 fps for step 5.
 
 ## 4. Cost
 
 - **Video**: the model wants frames at 796 x 448 and 12.5 fps (paper section 4.4). The project's footage is
   broadcast or stream video, so the format is similar.
-- **Speed and memory**: **not stated** in the paper text I read. The backbone is RegNetY-200MF or -800MF
-  (section 4.4), which is small, and the repositories name an RTX 3080 or 3090 for training. Whether an
-  RTX 2080 with 8 GB suffices for inference is unmeasured. Analysis after the match is allowed, so speed
-  matters less than memory.
+- **Speed and memory**: not stated in the paper text I read. Measured here on one short clip: see 3.2. With batch
+  size 1 it needs about 2.4 GB, so the RTX 2080 is enough. The default batch size does not fit.
 - **Setup**: torch with CUDA 12.1 pins in `requirements.txt` ([A](https://github.com/arturxe2/T-DEED)). The project
   caps torch at `<2.16` (mistake M-007). The model must live in its own environment under `build/`.
 
@@ -133,12 +153,13 @@ None. See section 5.
 
 Plan steps 4 and 5 need the user:
 
-1. **Approval** to download the checkpoint from Google Drive and to run foreign code, in a separate environment in
-   `build/` (step 4).
-2. **Footage with tags**: at least 20 tagged events per type (step 5). Tackles will be the problem: the whole
-   SoccerNet set has only 74. Tags made with plan 008 would help; without them the user must tag by hand.
-3. **A decision on use**: private research only, or distribution or commercial use. The answer decides whether the
-   unclear weights and NDA licences are a blocker.
+1. ~~Approval to download~~: given on 2026-12-17 and used.
+2. **Footage with tags** (step 5). Plan 010 asks for at least 20 tagged events per type. A SoccerNet match has
+   on average about 8 successful tackles (74 in 9 matches), 19 shots, 29 crosses and 79 headers (Table 12, my
+   division), so 20 tackles would need two to three whole matches. Single clips with one event each cannot measure
+   precision, because the model's false alarms in them would not be counted. The proposal is continuous
+   stretches in which **every** event of the four types is written down. The user has to decide on the amount.
+3. ~~A decision on use~~: the user wants private use only, no distribution, for now (2026-12-17).
 
 ## 6. Recommendation (provisional, from desk research only)
 
@@ -146,7 +167,9 @@ Plan steps 4 and 5 need the user:
 2. **Headers, crosses, shots: possibly use the model to *suggest* tags** that the user confirms, never to count
    automatically. Reported AP is 67 to 76 on broadcast data from one league, and nothing is measured on this
    project's footage. Do not build anything before step 5 shows precision and recall.
-3. **Before any use**: clarify the weights licence with the authors and have the SoccerNet NDA read.
+3. **Licence**: the user plans private use only, with no distribution (2026-12-17). That removes the GPL
+   distribution obligations for the moment. The weights licence is still not stated and the NDA text has not
+   been read; clarify both before the use changes to distribution or commercial.
 4. Candidate to test first: **A, T-DEED** (the 2024 winner, 12 classes, GPL-3.0). B adds a team output,
    which this project already has from kit colours, so it brings little.
 5. If step 5 shows that precision and recall are below a 60% line (the value plan 006 uses for passes), the answer is "stay with manual tagging",

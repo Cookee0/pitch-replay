@@ -1,6 +1,6 @@
 # 010: Event model research
 
-- Status: in progress; steps 4 and 5 wait for the user (approval to download, tagged footage)
+- Status: in progress; step 5 waits for the user (tagged footage)
 - Depends on: none. Tags from plan 008 help with testing.
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -88,9 +88,11 @@ Fill this in **while** working, not afterwards.
   public family that covers the project's four events is T-DEED (GPL-3.0 code, 12 ball classes). Its reported AP
   is 67 to 76 for headers, shots and crosses, and **1.21 for tackles**. No source states a licence for the weights,
   and the training data is under the SoccerNet NDA, whose text could not be read automatically.
-- Differences from the plan, and why: steps 1 to 3 and the written part of step 6 are done. Step 4 (download,
-  separate environment) and step 5 (measurement on the user's footage) were not started, because both need
-  the user. The recommendation is therefore provisional.
+- Differences from the plan, and why: steps 1 to 4 and the written part of step 6 are done. The user approved the
+  download on 2026-12-17; the checkpoint and code are in the ignored `build/` of the worktree, in a separate
+  environment. Speed and memory were measured on one 27-second demo clip (section 3.2 of the document). Step 5
+  (accuracy on tagged footage) is not started because it needs the footage and tags. The recommendation is
+  therefore provisional.
 - Real results of the acceptance checks: none ticked yet.
   - Every claim has a link and the date 2026-12-17: written; to be confirmed by the review.
   - Measured results are separated from reported ones: the document has "3.1 Reported" and "3.2 Measured here
@@ -100,6 +102,6 @@ Fill this in **while** working, not afterwards.
 - Mistakes added to docs/mistakes.md: none. (A first PDF fetch returned binary and no numbers; I extracted the text
   locally instead. That is a tooling detail, not a project rule.)
 - INDEX.md updated: yes, link to the new document.
-- Left open: ask the user (1) may I download the T-DEED checkpoint and run it in `build/`; (2) footage with at
-  least 20 tagged events per type; (3) is distribution or commercial use planned. Then step 5, the final
-  recommendation, the review, and moving the plan to `plans/done/`.
+- Left open: footage and tags for step 5 (the plan asks for 20 per type; tackles would need 2 to 3 matches, so
+  the amount is the user's decision). Then the final recommendation, the review and moving the plan to
+  `plans/done/`. Use: private only, no distribution (user, 2026-12-17).
