@@ -50,6 +50,12 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - [014 Reliable tests and checks](plans/done/014-reliable-checks.md)
 - [015 Reference set](plans/open/015-reference-set.md)
 - [016 CI pipeline](plans/done/016-ci-pipeline.md)
+- [017 Live pitch mapping](plans/open/017-live-pitch-mapping.md)
+- [018 Live blocks](plans/open/018-live-blocks.md)
+- [019 Fixed team colours](plans/open/019-fixed-team-colours.md)
+- [020 Live block analysis](plans/open/020-live-block-analysis.md)
+- [021 Pass accuracy](plans/open/021-pass-accuracy.md)
+- [022 Live scoreboard](plans/open/022-live-scoreboard.md)
 
 ## Folders
 

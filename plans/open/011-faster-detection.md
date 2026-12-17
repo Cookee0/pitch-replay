@@ -84,7 +84,7 @@ definition or an acceptance check would have to change.
 4. Make the default batch 8 on CUDA and keep 4 elsewhere. An explicit `batch` always wins.
    `run_live` uses `detector.batch` for its warm-up and buffer, so an attribute with the real number
    must exist before the first `detect` call. In live mode a batch of 8 at stride 2 covers about
-   half a second; that is acceptable because analysis runs after the stream (D-001).
+   half a second; that is acceptable because live numbers may be up to 60 s old (D-021).
 5. Pass `include_source_image=False` to `predict`. Measure again.
 6. Only if the target of step 7 is wanted: prepare images ourselves. Stack the batch as `uint8`,
    copy it to the GPU once, then convert, resize and normalise there, and pass tensors to `predict`.

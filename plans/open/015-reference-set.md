@@ -37,12 +37,13 @@ the environment variable `PITCH_REPLAY_REFERENCE`. Per clip:
 <name>/players.csv      frame,x,y,team        foot position in image pixels; home, away or referee
 <name>/ball.csv         frame,x,y             centre in image pixels; empty x,y = not visible
 <name>/possession.csv   start_s,end_s,team    home, away or none
-<name>/events.csv       time_s,type,team      pass or turnover, used by plan 006
+<name>/events.csv       time_s,type,team      pass, failed_pass or turnover, used by plans 006 and 021
 ```
 
 - Aim for four clips of 30 to 60 seconds: different kits including green or yellow, different stadiums,
   and one with many camera cuts. Label players and ball in one frame per second. `events.csv` needs at
-  least 5 minutes in total; plan 006 explains why.
+  least 5 minutes in total; plan 006 explains why. Plan 021 needs at least 100 pass attempts, 20 of them
+  failed, from two matches. An intercepted pass gets both a `failed_pass` and a `turnover` line.
 - "Home" and "away" of the extraction can be swapped. Test both assignments per clip, use the better one
   for **all** measures of that clip and print which one it was.
 

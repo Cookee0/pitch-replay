@@ -16,7 +16,7 @@ calibration window. Recorded live streams can be analysed the same way.
 
 ## Not included
 
-- Calibration during the stream (decision D-001).
+- Calibration during the stream. Plan 017 builds it on top of this plan (decision D-021).
 - Ultralytics. That is plan 013.
 - Training a model.
 

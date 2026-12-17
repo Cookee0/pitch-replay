@@ -126,7 +126,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 
 ## D-012: Zones and statistics update live during the stream
 - Date: 2026-12-17
-- Status: active
+- Status: replaced by D-021
 - Plan: none yet; a plan for live analysis is still to be written. Replaces D-001.
 - Decision: While a match streams, the user watches the game on one screen and sees the detections,
   zones and statistics on a second screen as they happen. Statistics are updated continuously, not only
@@ -235,3 +235,18 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Reason: Consumers get one stable shape. For an old clip every other key is identical to before
   (checked on 2026-12-17 against the code of `main`).
 - Rejected: Adding the key only when periods exist, because a script would then need a special case.
+
+## D-021: Live analysis works in blocks and shows a statistics board
+- Date: 2026-12-17
+- Status: active
+- Plan: 017 to 022. Replaces D-012.
+- Decision: During a stream, finished blocks of about 20 s are analysed one after another and added to the
+  totals since kick-off. The second screen shows team statistics (possession, passes, later pass accuracy),
+  not the players. Numbers may be up to 60 s old. Recorder, analysis and scoreboard are separate
+  processes that communicate through files in the session folder.
+- Reason: The user wants an overview of the match with totals and averages, and accepts 30 to 60 s of delay.
+  Blocks reuse the existing stages. Separate processes keep the recording safe if the analysis fails.
+- Consequence: Totals cover only the measured part of the match and are never scaled up; the share is shown.
+  Kit colours are learned once and then fixed. `live-finish` remains the more accurate analysis.
+- Rejected: Frame-by-frame analysis, because most stages would have to be rewritten for little benefit.
+  An official data feed: the user prefers it, but knows no legal and free source.
