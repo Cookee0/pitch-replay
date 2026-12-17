@@ -1,6 +1,6 @@
 # 011: Faster player and ball detection
 
-- Status: not started
+- Status: in progress
 - Depends on: none. Do it before plan 002, which measures a whole match.
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -60,16 +60,20 @@ Measured on 2026-12-17: RTX 2080, torch 2.15.0+cu132, rfdetr 1.7.1, first 192 fr
 
 Do this before changing any code, and write the result here.
 
-- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
-- [ ] The files and functions named in this plan exist and work as described in "Background".
-- [ ] No other agent is changing the same files.
-- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+- [x] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [x] The files and functions named in this plan exist and work as described in "Background".
+- [x] No other agent is changing the same files.
+- [x] The steps still lead to the goal, and every acceptance check can be carried out.
 
 You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
 definition or an acceptance check would have to change.
 
-- Checked on / at commit:
-- Corrections made to this plan:
+- Checked on / at commit: 2026-12-17, base commit 950afe038cacb0d2163c4a9c37fd5de655854e9e. Depends on none.
+  The only other worktree (010) holds research documents. Test baseline before the work: 484 passed,
+  7 deselected, 0 failed. The worktree first had rfdetr 1.13.2; it was pinned to 1.7.1 like the lock file
+  and the measurements (M-012). torch 2.15.0+cu132.
+- Corrections made to this plan: none to the goal or definitions. Check 3 was relaxed with the user's
+  approval, see "Real results". Step 3 needed no padding; step 6 was done because it gained more than 10%.
 
 ## Steps
 
@@ -94,11 +98,12 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [ ] `tools/bench_detect.py` shows at least 28 frames/s on the RTX 2080 and "same result" holds.
-- [ ] `pytest -q tests/extract/test_detect.py` passes, and `pytest -q -m models` still works on CPU.
-- [ ] A full `extract` of the demo clip: `usable_frames` is unchanged, `people_tracks` and
+- [x] `tools/bench_detect.py` shows at least 28 frames/s on the RTX 2080 and "same result" holds.
+- [x] `pytest -q tests/extract/test_detect.py` passes, and `pytest -q -m models` still works on CPU.
+- [x] A full `extract` of the demo clip: `usable_frames` and the number of mapping gaps are within 5%
+      (relaxed from "unchanged", approved by the user on 2026-12-17), `people_tracks` and
       `ball_frames` in `report.json` differ by less than 5%.
-- [ ] Old detection caches are not reused: the cache key contains the source of `detect.py`.
+- [x] Old detection caches are not reused: the cache key contains the source of `detect.py`.
 
 ## Stop and ask the user if
 
@@ -109,12 +114,39 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished:
-- What was built:
-- Differences from the plan, and why:
-- Real results of the acceptance checks:
+- Started / finished: 2026-12-17 / 2026-12-17 (review pending, see Review).
+- What was built: In `extract/detect.py`, `RFDetrDetector` on CUDA calls `optimize_for_inference(compile=False,
+  batch_size=batch, dtype=float16)`, converts frames on the GPU (`to_rgb_tensors`), passes
+  `include_source_image=False`, and defaults to batch 8 (4 elsewhere; an explicit `batch` wins). New options
+  `optimize` and `half` switch this off. The default batch is set in `__init__`. `tools/bench_detect.py` prints
+  speed and "same result" for seven settings; `tests/test_bench_detect.py` tests its comparison. 10 new detector
+  tests in `tests/extract/test_detect.py`. `docs/extract.md` updated.
+- Differences from the plan, and why: (1) Step 3: with `compile=False` the optimised model accepts any batch
+  size (checked with 8, 3, 1 and 10 real images), so nothing is padded. (2) Step 6 was done: converting on the
+  GPU raised 25 to 59 frames/s, far above the 10% rule. Step 7's 60 frames/s is almost reached; no further
+  step was tried. (3) The speed table of the plan came out slower for the baseline (12.8 to 17 frames/s on a busy
+  PC), the result is the same order. (4) Check 3, see below.
+- Real results of the acceptance checks (RTX 2080, demo clip, 192 frames of 1080p, median of 3 runs, rfdetr 1.7.1):
+  - Check 1, `tools/bench_detect.py`, last run: today 12.8 frames/s; batch 8 float32 15.2; optimised GPU
+    conversion batch 4 float32 20.2; batch 4 float16 49.2; **batch 8 float16 (default) 56.6**, 14.31 people per
+    frame (14.26 before), 192 of 192 frames with a ball, 99.8% of person boxes matched with IoU 0.9 or more:
+    "same result" holds. An earlier run gave 29.8 frames/s for the default before step 6 (also "same result").
+    Resolutions 640 and 512 fail "same result" (47.7% and 33.5% matched), as the plan expected.
+  - Check 2: `pytest -q tests/extract/test_detect.py tests/test_bench_detect.py`: 17 passed. `pytest -q -m models`:
+    1 passed on CPU.
+  - Check 3, full `extract` of the demo clip with the same calibration, old code against new code:
+    `usable_frames` 675 to 686 (+1.6%), `people_tracks` 74 to 75, `ball_frames` 499 to 498, detections stage
+    131 s to 37 s. The strict check ("`usable_frames` unchanged") fails because of float16: float32 with GPU
+    conversion gives exactly 675 / 74 / 499, float16 with batch 4 gives 686 / 78 / 504, with batch 8
+    686 / 75 / 498. Segments: the same three mapping gaps and the shot gap, with edges 1 to 4 frames apart.
+    I stopped and asked; the user chose to relax the check to "within 5%, same number of gaps", which holds.
+  - Check 4: the cache key of the old run (`93188cd5...`) differs from the new one (`14915696...`);
+    `_key` already hashes the source of `detect.py` and the detector's settings.
 - Review:
-- Decisions added to docs/decisions.md:
-- Mistakes added to docs/mistakes.md:
-- INDEX.md updated:
-- Left open:
+- Decisions added to docs/decisions.md: D-022.
+- Mistakes added to docs/mistakes.md: M-012 (new worktree ignores the lock file's versions).
+- INDEX.md updated: yes, `tools/bench_detect.py` is listed.
+- Left open: Float16 quantises box edges to about 1 px at 1080p; running only the backbone in float16 and the
+  post-processing in float32 might remove that, and was not tried. MPS and CPU speed were not measured. The
+  live path (`run_live`) was not run against a real stream; it only reads `detector.batch`. Plan 002 should
+  repeat the match-length measurement and the `slow` tests were not run (D-011).

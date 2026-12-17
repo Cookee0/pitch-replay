@@ -250,3 +250,25 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   Kit colours are learned once and then fixed. `live-finish` remains the more accurate analysis.
 - Rejected: Frame-by-frame analysis, because most stages would have to be rewritten for little benefit.
   An official data feed: the user prefers it, but knows no legal and free source.
+
+## D-022: Fast CUDA path in the RF-DETR detector, with an off switch
+- Date: 2026-12-17
+- Status: active
+- Plan: 011
+- Decision: On CUDA, `RFDetrDetector` calls `optimize_for_inference(compile=False, dtype=float16)`, converts
+  frames to RGB floats on the GPU (`to_rgb_tensors`), passes `include_source_image=False`, and uses batch 8.
+  CPU and MPS are unchanged (batch 4). `optimize=False` restores float32 and CPU conversion, `half=False`
+  keeps float32. An explicit `batch` always wins.
+- Reason: Measured on the RTX 2080 with the demo clip: 13 to 17 frames/s before, about 57 after, and 99.8% of
+  person boxes matched with IoU 0.9 or more. About three quarters of the old time was spent converting
+  1080p images on the CPU, not in the network.
+- Consequence: The default batch is resolved in `__init__` (`run_live` reads it before the first `detect`).
+  The detection cache key already contains the source of `detect.py` and the detector settings, so old
+  caches are not reused. Float16 results differ slightly from float32: about 0.2% of person boxes no longer
+  match with IoU 0.9, and box edges are quantised to about 1 pixel at 1080p (fewer distinct coordinates).
+- Accepted by the user (2026-12-17): on the demo clip `usable_frames` rose from 675 to 686 (+1.6%) with
+  float16, because the mapping uses the person boxes. The same three mapping gaps remain, their edges move by 1
+  to 4 frames. Float32 with GPU conversion is identical to the old result but runs at only about 20 frames/s.
+  Plan check 3 was relaxed from "unchanged" to "within 5%, same number of mapping gaps" for this reason.
+- Rejected: `compile=True` (no gain, and a fixed batch size). A lower resolution (loses the ball: 156 of 192
+  frames at 512). Another detector, TensorRT or ONNX Runtime (new dependency, outside the plan).

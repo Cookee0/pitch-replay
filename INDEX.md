@@ -66,6 +66,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - `plans/`: `open/` has unfinished plans, `done/` finished ones, `000-template.md` is the template.
 - `tools/`: helper scripts for development. `plans.py` lists all plans with status and dependencies.
   `check.py` runs the same checks as GitHub; use it before every review.
+  `bench_detect.py` measures detector speed and checks that the results stay the same (plan 011).
 - `.github/workflows/`: `tests.yml` checks lint, formatting, plans, lock file and all tests on GitHub.
 - `.claude/agents/`: subagents for Claude Code. `plan-reviewer.md` reviews every finished plan.
 - `build/`: ignored local outputs and experiments. May be missing.

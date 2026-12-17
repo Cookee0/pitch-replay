@@ -113,3 +113,14 @@ set its status to `fixed`.
 - Rule: When a test expects an error, first run it before writing the feature and see it fail. Then
   also assert that the error is not the "unknown command" kind (`invalid choice: 'periods'`,
   `unrecognized arguments`). An error test that passes against an empty implementation tests nothing.
+
+## M-012: A new worktree installs other package versions than the lock file
+- Date: 2026-12-17
+- Status: open
+- What happened: `uv pip install -e ".[dev,extract]"` in a new worktree installed rfdetr 1.13.2, while
+  `uv.lock` and the main folder have 1.7.1. The detector measurements of plan 011 were made with 1.7.1.
+- Cause: `uv pip install` resolves the version ranges in `pyproject.toml` (`rfdetr>=1.4,<2`) again and
+  ignores `uv.lock`.
+- Rule: When a plan depends on measured speed or model output, compare `uv pip list` of the worktree with
+  the main folder, and pin the differing package (`uv pip install --python .\.venv\Scripts\python.exe
+  "rfdetr==1.7.1"`). Write the versions into the plan's results.
