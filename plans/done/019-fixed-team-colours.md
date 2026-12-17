@@ -1,6 +1,6 @@
 # 019: Team colours that stay fixed between blocks
 
-- Status: in progress
+- Status: done
 - Depends on: 003. Plan 023 supplies the bar colours; this plan works without it.
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -52,7 +52,8 @@ class Kits:
     home_spread: float  # median distance of the team's tracks to its KMeans centre
     away_spread: float
     tracks: int  # tracks used for learning
-    home_confirmed: bool = False  # True only if set by scoreboard colours or by the user
+    # True only if set by scoreboard colours or by the user
+    home_confirmed: bool = False
 ```
 
 - **Enough evidence** to learn kits: at least 30 coloured tracks from at least 2 blocks, and the existing
@@ -186,8 +187,17 @@ Fill this in **while** working, not afterwards.
   - `orient_kits` leaves two similar kits unchanged and never sets `home_confirmed` then: tested with
     `test_two_red_kits_are_ambiguous_and_stay_unchanged` (bars in the middle between the kits).
   - Step 7: 96.64% (needs 95%).
-  - `tools/check.py`: see below.
-- Review:
+  - `tools/check.py`: ends with "All checks passed." (501 tests passed; the first two runs failed only at
+    `ruff format`, which also formats the code block in this plan, now fixed).
+- Review: model Sonnet (the plan changes `extract/`), 2 rounds. Round 1: CHANGES NEEDED, one blocking finding:
+  `learn_kits` defaulted to 6 tracks, which contradicted the 30-track definition. Accepted and fixed (default
+  `KIT_MIN_TRACKS`, new test). Round 2 (new review): PASS, no blocking findings. Smaller findings: (a) the
+  `check.py` result was missing: now recorded above; (b) `orient_kits` ignores `home_confirmed`: known and
+  documented, plan 020 must not call it after the user decided; (c) `roles_from_kits` gives a goalkeeper-class
+  track a team by the sign of its x at any position, as `assign_roles` does: not changed, the behaviour is the
+  same as before and `home_side=None` still gives `unknown`; (d) numbering gaps and collisions of D/M entries:
+  renumber at the merge. The reviewer could not re-run the footage steps 6 and 7; they stay the author's
+  measurements and need the user's look at the pictures.
 - Decisions added to docs/decisions.md: D-023, D-024.
 - Mistakes added to docs/mistakes.md: M-015, M-016.
 - INDEX.md updated: yes (the `teams.py` line).
