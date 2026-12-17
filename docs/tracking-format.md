@@ -72,7 +72,8 @@ reader ignores folders starting with a dot.
 `analysis.json` has, in this order: `analysis_version` (1), `package_version`, `created_at` (UTC,
 `YYYY-MM-DDTHH:MM:SSZ`), `label` (as typed, trimmed), `clip_fingerprint`, `parameters` (object; empty
 today, unknown names are rejected) and `results` (object; today `{"summary": ...}`, the output of
-`stats`). Unknown values are `null`, never `NaN`. A reader rejects another `analysis_version` with
+`stats`). Unknown values are `null`, never `NaN`: a NaN or infinite number in `results` is written as `null`. A reader
+rejects another `analysis_version` with
 `AnalysisFormatError`.
 
 `clip_fingerprint` is the SHA-256 of `match.json`, `frames.parquet` and, if present, `view.parquet`:
@@ -80,6 +81,7 @@ for each file its name, its size and its bytes. The analysis is **outdated** if 
 differs. The video, `boxes.parquet` and the other analyses are not part of it.
 
 `events.parquet` always exists and has these columns, in order. Zero rows are valid and keep every column.
+A reader checks the table with the same rules as the writer and rejects a missing file.
 
 | Column | Type | Meaning |
 | --- | --- | --- |

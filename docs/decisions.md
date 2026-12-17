@@ -262,7 +262,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Reason: Numbers that were shown or shared must stay reproducible. `periods` rewrites `match.json` and
   changes statistics, so an old analysis must say that it no longer matches. The video is not needed for any
   statistic, so renaming or deleting it must not matter.
-- Consequences: Writes go to a hidden `.tmp-*` folder and are renamed, with a short retry on Windows
+- Consequences: A NaN or infinite number in `results` is saved as `null` (plan: unknown is null). Writes go to a hidden `.tmp-*` folder and are renamed, with a short retry on Windows
   `PermissionError`. `list_analyses` shows an unreadable folder with its error instead of hiding it or failing.
   The fingerprint reads whole files; for a full match (about 100 MB) that is a fraction of a second.
 - Rejected: Overwriting by label (loses old numbers). Fingerprinting the parsed table (slower, and equal tables

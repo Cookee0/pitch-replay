@@ -388,6 +388,12 @@ def test_analyse_of_a_folder_that_is_no_clip_fails_cleanly(tmp_path, capsys):
     assert not (tmp_path / "analyses").exists()
 
 
+def test_analyses_of_a_folder_that_is_no_clip_fails(tmp_path, capsys):
+    assert main(["analyses", str(tmp_path / "typo")]) == 2
+    err = capsys.readouterr().err
+    assert "not a clip folder" in err and not _unknown_command(err)
+
+
 def test_analyses_lists_unreadable_folders(tmp_path, capsys):
     save_clip(synthetic_clip(0.2), tmp_path)
     broken = tmp_path / "analyses" / "20200101-000000-broken"

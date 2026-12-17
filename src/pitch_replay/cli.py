@@ -383,6 +383,8 @@ def _analyses_command(args):
         path = safe_analysis_path(args.folder, args.show)
         print((path / "analysis.json").read_text(encoding="utf-8"), end="")
         return
+    if not (args.folder / "match.json").is_file():
+        raise ValueError(f"{args.folder} is not a clip folder (no match.json)")
     entries = list_analyses(args.folder)
     if not entries:
         print("No analyses yet. Create one with: pitch-replay analyse FOLDER")

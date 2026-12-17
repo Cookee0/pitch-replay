@@ -125,7 +125,7 @@ set its status to `fixed`.
 
 ## M-013: CLI tests ignored the exit code of their set-up commands
 - Date: 2026-12-17
-- Status: fixed in plan 004
+- Status: set-up checks fixed in plan 004; the one-off failure is open (cause not established)
 - What happened: One full run of `tests/test_cli.py` failed in a test that read the output of an earlier
   `main(["analyse", ...])`. The output was empty, the error text had been discarded, and 60 reruns could not
   reproduce it. The cause is not known; a transient Windows `PermissionError` when renaming the new folder
@@ -133,3 +133,12 @@ set its status to `fixed`.
 - Cause: Set-up calls were written as `main([...])` without `assert ... == 0`.
 - Rule: Check the exit code of every set-up command in a test and show `capsys.readouterr().err` in the
   assertion message (see `_analyse` in `tests/test_cli.py`).
+
+## M-014: Possession share is 0.0 for both teams when no frame has an owner
+- Date: 2026-12-17
+- Status: open; found by the review of plan 004, not changed there (`stats.py` is out of its scope)
+- What happened: `stats._share` returns `{"home": 0.0, "away": 0.0}` when no frame has a known owner. Unknown is
+  stored as zero, against the data rules. Every saved analysis copies it in `results.summary.possession_share`.
+- Cause: `if total else 0.0`.
+- Rule: Fix it where possession is next touched (plan 006): return `None` for an unknown share and let the HUD
+  and the scoreboard show a dash. Until then, do not read `0.0` / `0.0` as "no possession".

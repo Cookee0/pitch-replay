@@ -232,16 +232,29 @@ def _folder_name(analysis: Analysis) -> str:
     return f"{stamp}-{label}" if label else stamp
 
 
+def _nan_to_none(value):
+    """Unknown is null in JSON. A NaN or infinite float from a statistic becomes None."""
+    if isinstance(value, dict):
+        return {k: _nan_to_none(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_nan_to_none(v) for v in value]
+    if isinstance(value, (float, np.floating)) and not np.isfinite(value):
+        return None
+    return value
+
+
 def _json_text(analysis: Analysis) -> str:
-    data = {
-        "analysis_version": analysis.analysis_version,
-        "package_version": analysis.package_version,
-        "created_at": analysis.created_at,
-        "label": analysis.label,
-        "clip_fingerprint": analysis.clip_fingerprint,
-        "parameters": analysis.parameters,
-        "results": analysis.results,
-    }
+    data = _nan_to_none(
+        {
+            "analysis_version": analysis.analysis_version,
+            "package_version": analysis.package_version,
+            "created_at": analysis.created_at,
+            "label": analysis.label,
+            "clip_fingerprint": analysis.clip_fingerprint,
+            "parameters": analysis.parameters,
+            "results": analysis.results,
+        }
+    )
     return json.dumps(data, indent=2, allow_nan=False) + "\n"
 
 
@@ -319,12 +332,13 @@ def load_analysis(folder: Path, with_events: bool = True) -> Analysis:
             data["results"], dict
         ):
             raise AnalysisFormatError("parameters and results must be objects")
+        if not (folder / EVENTS_FILE).is_file():
+            raise AnalysisFormatError(f"{EVENTS_FILE} is missing")
         events = empty_events()
         if with_events:
-            events = pd.read_parquet(folder / EVENTS_FILE)
-            if list(events.columns) != EVENT_COLUMNS:
-                _fail(f"columns must be {EVENT_COLUMNS}")
-            events = _retype(events)
+            events = _validate_events(
+                pd.read_parquet(folder / EVENTS_FILE), _frames_of_clip_around(folder)
+            )
         return Analysis(
             package_version=str(data["package_version"]),
             created_at=str(data["created_at"]),
@@ -342,17 +356,12 @@ def load_analysis(folder: Path, with_events: bool = True) -> Analysis:
         raise AnalysisFormatError(f"invalid analysis: {exc}") from exc
 
 
-def _retype(events: pd.DataFrame) -> pd.DataFrame:
-    """Give a table read from Parquet the documented types without needing the clip."""
-    typed = {}
-    for column in EVENT_COLUMNS:
-        if column in _INT_COLUMNS:
-            typed[column] = events[column].astype("int32")
-        elif column in _FLOAT_COLUMNS:
-            typed[column] = events[column].astype("float32")
-        else:
-            typed[column] = events[column].astype("string")
-    return pd.DataFrame(typed)[EVENT_COLUMNS]
+def _frames_of_clip_around(folder: Path) -> int:
+    """The clip's frame count for the range check; without the clip, no upper limit."""
+    try:
+        return _n_frames(folder.parent.parent)
+    except AnalysisFormatError:
+        return int(_INT32.max) + 1
 
 
 def list_analyses(clip_folder: Path) -> list[AnalysisEntry]:

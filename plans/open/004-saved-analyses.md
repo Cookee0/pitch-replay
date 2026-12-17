@@ -87,7 +87,7 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [x] `pytest -q tests/test_analysis.py tests/test_cli.py` passes. Result: 85 passed. Whole `tools/check.py`: 550 passed, "All checks passed."
+- [x] `pytest -q tests/test_analysis.py tests/test_cli.py` passes. Result: 91 passed after the first review. Whole `tools/check.py`: 550 passed, "All checks passed."
 - [x] On `build/demo`: `analyse`, `analyses` and `--show` work without the extract extra. Run with `cv2`, `torch`,
       `rfdetr`, `supervision`, `ultralytics` made unimportable: exit 0, listed as `current`, `--show` prints the JSON.
 - [x] Rename the source video of a clip: `analyse` still works. Copy of `build/tracking` with `source_video` set to a
@@ -106,16 +106,17 @@ Fill this in **while** working, not afterwards.
 - Started / finished: 2026-12-17 / 2026-12-17 (worktree `..\pitch-replay-worktrees\004-saved-analyses`, branch `plan/004-saved-analyses`, base 950afe0).
 - What was built: `analysis.py` (`EVENT_COLUMNS`, `empty_events`, `validate_events`, `clip_fingerprint`, `Analysis`,
   `run_analysis`, `save_analysis`, `load_analysis`, `list_analyses`, `safe_analysis_path`, `AnalysisFormatError`);
-  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 47 tests in
-  `tests/test_analysis.py`, 14 new CLI tests. README, `docs/tracking-format.md`, INDEX.md updated.
+  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 54 tests in
+  `tests/test_analysis.py`, 20 new CLI tests. README, `docs/tracking-format.md`, INDEX.md updated.
 - Differences from the plan, and why: (1) `list_analyses` returns `AnalysisEntry` objects (name, analysis or error, outdated),
   so one broken folder is shown instead of stopping the list. (2) `safe_analysis_path` was added for the name check.
   (3) `save_analysis` reads only `n_frames` from `match.json` to check events, not the whole clip. (4) `rename` retries on
-  Windows `PermissionError`. (5) AGENTS.md test baseline corrected from 377 to 484. `label` is stored as typed (trimmed);
+  Windows `PermissionError`. (5) A NaN or infinite number in `results` is saved as `null`.
+  (6) `analyses` on a folder without `match.json` fails with exit 2. (7) AGENTS.md test baseline corrected from 377 to 484. `label` is stored as typed (trimmed);
   only the folder name is cleaned. `--again` keeps the saved label unless `--label` is given.
 - Real results of the acceptance checks: see the ticked list above; all four were run for real.
 - Decisions added to docs/decisions.md: D-022.
-- Mistakes added to docs/mistakes.md: M-012, M-013.
+- Mistakes added to docs/mistakes.md: M-012, M-013, M-014 (open, found by the review; not in this plan's scope).
 - INDEX.md updated: yes (`analysis.py` under base package modules; the plan link moves when it is done).
 - Left open: One full CLI test run failed once with an empty output and could not be reproduced in 60+ reruns (M-013);
   the retry is a precaution, not a proven fix. `analyse` needs a clip folder, not a clip held only in memory. The

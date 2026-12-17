@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 from dataclasses import replace
 
 import numpy as np
@@ -20,7 +23,7 @@ from pitch_replay.analysis import (
     validate_events,
 )
 from pitch_replay.synthetic import synthetic_clip
-from pitch_replay.tracking import load_clip, save_clip, write_meta
+from pitch_replay.tracking import Clip, load_clip, save_clip, write_meta
 
 
 @pytest.fixture
@@ -239,19 +242,17 @@ def test_json_has_the_documented_keys(folder, clip):
     assert data["analysis_version"] == 1
 
 
-def test_none_stays_null_and_nan_is_refused(folder, clip):
+def test_none_stays_null_and_nan_becomes_null(folder, clip):
     analysis = run_analysis(clip)
     analysis.results["unknown"] = None
+    analysis.results["not_a_number"] = float("nan")
+    analysis.results["nested"] = {"a": [1.0, float("inf"), np.float64("nan")]}
     path = save_analysis(analysis, folder)
     text = (path / "analysis.json").read_text(encoding="utf-8")
-    assert '"unknown": null' in text
-    assert load_analysis(path).results["unknown"] is None
-
-    bad = run_analysis(clip)
-    bad.results["x"] = float("nan")
-    with pytest.raises(ValueError):
-        save_analysis(bad, folder)
-    assert [p.name for p in (folder / "analyses").iterdir()] == [path.name]
+    assert "NaN" not in text and "Infinity" not in text
+    loaded = load_analysis(path).results
+    assert loaded["unknown"] is None and loaded["not_a_number"] is None
+    assert loaded["nested"] == {"a": [1.0, None, None]}
 
 
 def test_events_survive_a_round_trip(folder, clip):
@@ -395,4 +396,76 @@ def test_analysis_works_without_the_video_file(folder):
 
 
 def test_module_has_no_extract_imports():
-    assert "cv2" not in vars(an) and "torch" not in vars(an)
+    code = (
+        "import sys, pitch_replay.analysis, pitch_replay.cli;"
+        "bad = [m for m in ('cv2','torch','rfdetr','supervision','ultralytics') if m in sys.modules];"
+        "print(bad)"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+    assert done.stdout.strip() == "[]"
+
+
+def test_load_validates_the_events_table(folder, clip):
+    path = save_analysis(run_analysis(clip), folder)
+    bad = event(start_frame=6, end_frame=5)  # the file is edited by hand
+    bad.to_parquet(path / "events.parquet", index=False)
+    with pytest.raises(AnalysisFormatError, match="start_frame"):
+        load_analysis(path)
+    event(team="referee").to_parquet(path / "events.parquet", index=False)
+    with pytest.raises(AnalysisFormatError, match="team"):
+        load_analysis(path)
+    event(end_frame=10_000).to_parquet(path / "events.parquet", index=False)
+    with pytest.raises(AnalysisFormatError, match="frames"):
+        load_analysis(path)
+
+
+def test_a_missing_events_file_is_rejected_when_loading_and_listing(folder, clip):
+    path = save_analysis(run_analysis(clip), folder)
+    (path / "events.parquet").unlink()
+    with pytest.raises(AnalysisFormatError, match="events.parquet"):
+        load_analysis(path)
+    entry = list_analyses(folder)[0]
+    assert entry.analysis is None and "events.parquet" in entry.error
+
+
+def test_fingerprint_changes_with_the_view_table(folder, clip):
+    before = clip_fingerprint(folder)
+    view = pd.DataFrame(
+        {
+            "frame": [0],
+            "polygon": [[-10.0, -10.0, 10.0, -10.0, 10.0, 10.0, -10.0, 10.0]],
+        }
+    )
+    save_clip(Clip(clip.meta, clip.frames, view), folder)
+    assert (folder / "view.parquet").exists()
+    assert clip_fingerprint(folder) != before
+
+
+def test_saving_retries_when_windows_briefly_refuses_the_rename(
+    folder, clip, monkeypatch
+):
+    real, calls = os.rename, []
+
+    def flaky(source, target):
+        calls.append(target)
+        if len(calls) < 3:
+            raise PermissionError("held by a scanner")
+        real(source, target)
+
+    monkeypatch.setattr(an.os, "rename", flaky)
+    monkeypatch.setattr(an.time, "sleep", lambda s: None)
+    path = save_analysis(run_analysis(clip), folder)
+    assert len(calls) == 3 and (path / "analysis.json").is_file()
+
+
+def test_saving_gives_up_on_a_permanent_permission_error(folder, clip, monkeypatch):
+    def refuse(source, target):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(an.os, "rename", refuse)
+    monkeypatch.setattr(an.time, "sleep", lambda s: None)
+    with pytest.raises(PermissionError):
+        save_analysis(run_analysis(clip), folder)
+    assert list((folder / "analyses").iterdir()) == []
