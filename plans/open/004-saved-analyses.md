@@ -106,7 +106,7 @@ Fill this in **while** working, not afterwards.
 - Started / finished: 2026-12-17 / 2026-12-17 (worktree `..\pitch-replay-worktrees\004-saved-analyses`, branch `plan/004-saved-analyses`, base 950afe0).
 - What was built: `analysis.py` (`EVENT_COLUMNS`, `empty_events`, `validate_events`, `clip_fingerprint`, `Analysis`,
   `run_analysis`, `save_analysis`, `load_analysis`, `list_analyses`, `safe_analysis_path`, `AnalysisFormatError`);
-  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 54 tests in
+  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 52 tests in
   `tests/test_analysis.py`, 20 new CLI tests. README, `docs/tracking-format.md`, INDEX.md updated.
 - Differences from the plan, and why: (1) `list_analyses` returns `AnalysisEntry` objects (name, analysis or error, outdated),
   so one broken folder is shown instead of stopping the list. (2) `safe_analysis_path` was added for the name check.
