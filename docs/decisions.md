@@ -21,7 +21,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 
 ## D-001: Analyse after the stream, not during it
 - Date: 2026-12-17
-- Status: active; default assumption, the user was asked and has not objected
+- Status: replaced by D-012
 - Plan: 001, 002
 - Decision: During a live stream only detection runs. Mapping, teams and statistics run afterwards.
 - Reason: This is how `run_live` works. Teams, stitching and clean-up use the whole clip.
@@ -121,3 +121,17 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Reason: Time limits depend on what else the PC is doing, and permanently red tests get ignored.
 - Rejected: Higher limits, because they would hide a real slowdown. Extraction tests on GitHub, because
   they need a very large installation; run them locally.
+
+## D-012: Zones and statistics update live during the stream
+- Date: 2026-12-17
+- Status: active
+- Plan: none yet; a plan for live analysis is still to be written. Replaces D-001.
+- Decision: While a match streams, the user watches the game on one screen and sees the detections,
+  zones and statistics on a second screen as they happen. Statistics are updated continuously, not only
+  after the stream ends.
+- Reason: The user wants to follow the analysis during the match, not reconstruct it afterwards.
+- Consequence: Live numbers are provisional where they depend on the whole clip, for example team
+  assignment and attack direction. Those must be marked as provisional on screen. The live path must
+  not hold all detections only in memory (mistake M-004).
+- Rejected: Analysis only after the stream (D-001). The user does not accept it. Showing only raw
+  detections live, because zones and statistics are the point of the live view.
