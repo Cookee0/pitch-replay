@@ -36,7 +36,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 
 - [001 Live session safety](plans/done/001-live-session-safety.md)
 - [002 Full-match performance](plans/open/002-full-match-performance.md)
-- [003 Match periods](plans/open/003-match-periods.md)
+- [003 Match periods](plans/done/003-match-periods.md)
 - [004 Saved analyses](plans/open/004-saved-analyses.md)
 - [005 Zones and attack lanes](plans/open/005-zones-and-attack-lanes.md)
 - [006 Possession and passes](plans/open/006-possession-and-passes.md)

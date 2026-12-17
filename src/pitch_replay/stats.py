@@ -201,30 +201,136 @@ def summary(clip: Clip) -> dict:
         "tracks": tracks,
         "teams": teams,
         "attack_directions": direction_info,
+        "periods": period_directions(clip),
     }
 
 
-def attack_directions(clip: Clip) -> dict[str, int] | None:
-    if clip.meta.home_attacks is not None:
-        sign = 1 if clip.meta.home_attacks == "right" else -1
-        return {"home": sign, "away": -sign}
+def _frame_differences(clip: Clip) -> pd.Series | None:
+    """Per frame: mean x of home minus mean x of away, from frames with 4+ players each."""
     df = _usable_rows(clip)
     df = df.loc[df.role.isin(["home", "away"])]
     means = df.groupby(["frame", "role"]).x.agg(["mean", "count"])
     valid = means["mean"].where(means["count"] >= 4).unstack("role")
     if not {"home", "away"} <= set(valid.columns):
         return None
-    differences = (valid.home - valid.away).dropna()
-    if differences.empty or abs(differences.median()) < 3:
+    return (valid.home - valid.away).dropna()
+
+
+def _infer_directions(
+    differences: pd.Series | None, fps: float
+) -> dict[str, int] | None:
+    if differences is None or differences.empty or abs(differences.median()) < 3:
         return None
     sign = 1 if differences.median() < 0 else -1
-    windows = differences.groupby(np.floor(differences.index / (10 * clip.meta.fps)))
+    windows = differences.groupby(np.floor(differences.index / (10 * fps)))
     for _, window in windows:
         if len(window) >= 25:
             median = window.median()
             if abs(median) < 3 or (1 if median < 0 else -1) != sign:
                 return None
     return {"home": sign, "away": -sign}
+
+
+def _stated_directions(home_attacks: str | None) -> dict[str, int] | None:
+    if home_attacks is None:
+        return None
+    sign = 1 if home_attacks == "right" else -1
+    return {"home": sign, "away": -sign}
+
+
+def attack_directions(clip: Clip) -> dict[str, int] | None:
+    stated = _stated_directions(clip.meta.home_attacks)
+    if stated is not None:
+        return stated
+    return _infer_directions(_frame_differences(clip), clip.meta.fps)
+
+
+def _direction_table(clip: Clip) -> dict:
+    """Directions of the whole clip or of every period, computed once per clip.
+
+    The cache is keyed on the metadata that decides the result, so changing
+    `meta.periods` or `meta.home_attacks` invalidates it.
+    """
+    meta = clip.meta
+    key = (meta.home_attacks, tuple(meta.periods))
+    cached = getattr(clip, "_direction_table", None)
+    if cached is not None and cached[0] == key:
+        return cached[1]
+    needs_inference = (
+        meta.home_attacks is None
+        if not meta.periods
+        else any(p.home_attacks is None for p in meta.periods)
+    )
+    differences = _frame_differences(clip) if needs_inference else None
+    if not meta.periods:
+        directions = _stated_directions(meta.home_attacks) or _infer_directions(
+            differences, meta.fps
+        )
+        table = {
+            "whole": (directions, _source(meta.home_attacks, directions)),
+            "periods": [],
+            "index": None,
+        }
+    else:
+        index = np.full(meta.n_frames, -1, dtype=np.int32)
+        results = []
+        for i, period in enumerate(meta.periods):
+            index[period.start_frame : period.end_frame + 1] = i
+            directions = _stated_directions(period.home_attacks)
+            if directions is None and differences is not None:
+                directions = _infer_directions(
+                    differences.loc[period.start_frame : period.end_frame],
+                    meta.fps,
+                )
+            results.append((directions, _source(period.home_attacks, directions)))
+        table = {"whole": None, "periods": results, "index": index}
+    clip._direction_table = (key, table)
+    return table
+
+
+def _source(stated: str | None, directions: dict[str, int] | None) -> str | None:
+    if stated is not None:
+        return "metadata"
+    return "inferred" if directions else None
+
+
+def _direction_at(clip: Clip, frame: int) -> tuple[dict[str, int] | None, str | None]:
+    table = _direction_table(clip)
+    if table["whole"] is not None:
+        return table["whole"]
+    if not 0 <= frame < clip.meta.n_frames:
+        return None, None
+    i = int(table["index"][frame])
+    return (None, None) if i < 0 else table["periods"][i]
+
+
+def attack_directions_at(clip: Clip, frame: int) -> dict[str, int] | None:
+    """Attack directions in force at `frame`; None when unknown.
+
+    With periods this is the direction of the period containing the frame, and
+    None outside every period. Without periods it equals `attack_directions`.
+    """
+    return _direction_at(clip, frame)[0]
+
+
+def direction_source_at(clip: Clip, frame: int) -> str | None:
+    """ "metadata", "inferred" or None (unknown) for the direction used at `frame`."""
+    return _direction_at(clip, frame)[1]
+
+
+def period_directions(clip: Clip) -> list[dict]:
+    """One entry per period: name, frames, directions and where they came from."""
+    table = _direction_table(clip)
+    return [
+        {
+            "name": period.name,
+            "start_frame": period.start_frame,
+            "end_frame": period.end_frame,
+            **(directions or {}),
+            "source": source,
+        }
+        for period, (directions, source) in zip(clip.meta.periods, table["periods"])
+    ]
 
 
 def smoothed_speed(
@@ -387,14 +493,14 @@ def _team_points(clip, frame, role, directions):
 def team_shape(clip: Clip, frame: int, role: str) -> dict | None:
     if role not in ("home", "away") or not clip.usable(frame):
         return None
-    return _shape(_team_points(clip, frame, role, attack_directions(clip)))
+    return _shape(_team_points(clip, frame, role, attack_directions_at(clip, frame)))
 
 
 def team_shape_hull(clip: Clip, frame: int, role: str) -> np.ndarray:
     """Outline of exactly the players included in the shape measurement."""
     if role not in ("home", "away") or not clip.usable(frame):
         return np.empty((0, 2))
-    points = _team_points(clip, frame, role, attack_directions(clip))
+    points = _team_points(clip, frame, role, attack_directions_at(clip, frame))
     return _hull(points) if len(points) >= 4 else np.empty((0, 2))
 
 
@@ -428,7 +534,7 @@ def _line(clip, frame, points, sign):
 
 
 def defensive_line(clip: Clip, frame: int, role: str) -> dict | None:
-    directions = attack_directions(clip)
+    directions = attack_directions_at(clip, frame)
     if not directions or role not in directions or not clip.usable(frame):
         return None
     return _line(
@@ -492,11 +598,10 @@ def space_control(
 
 
 def position_series(clip: Clip) -> pd.DataFrame:
-    """Current-frame measurements. Cached for an immutable clip and direction."""
-    key = clip.meta.home_attacks
+    """Current-frame measurements. Cached for an immutable clip, direction and periods."""
+    key = (clip.meta.home_attacks, tuple(clip.meta.periods))
     if getattr(clip, "_position_series_key", object()) == key:
         return clip._position_series
-    directions = attack_directions(clip)
     columns = [
         f"{r}_{name}"
         for r in ("home", "away")
@@ -508,6 +613,7 @@ def position_series(clip: Clip) -> pd.DataFrame:
     for frame in range(clip.meta.n_frames):
         if not clip.usable(frame):
             continue
+        directions = attack_directions_at(clip, frame)
         for i, role in enumerate(("home", "away")):
             points = _team_points(clip, frame, role, directions)
             shape = _shape(points)

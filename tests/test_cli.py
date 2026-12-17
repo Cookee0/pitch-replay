@@ -19,6 +19,7 @@ def test_stats_prints_json(tmp_path, capsys):
         "tracks",
         "teams",
         "attack_directions",
+        "periods",
     }
 
 

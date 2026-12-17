@@ -66,6 +66,16 @@ class Segment:
 
 
 @dataclass(frozen=True)
+class Period:
+    """A half (or extra-time half) of the match, in clip frames, both ends inclusive."""
+
+    name: str  # "first_half", "second_half", "extra_first", "extra_second"
+    start_frame: int
+    end_frame: int
+    home_attacks: str | None  # "left", "right" or None (unknown)
+
+
+@dataclass(frozen=True)
 class TeamMeta:
     name: str
     colour: str
@@ -85,6 +95,30 @@ class MatchMeta:
     source_video: str | None = None
     video_start_s: float = 0.0
     home_attacks: str | None = None
+    periods: list[Period] = field(default_factory=list)
+
+
+def validate_periods(periods: list[Period], n_frames: int) -> None:
+    previous_end = -1
+    names = set()
+    for period in periods:
+        if not isinstance(period.name, str) or not period.name:
+            raise TrackingFormatError("period name must be a non-empty string")
+        if period.name in names:
+            raise TrackingFormatError(f"duplicate period name: {period.name}")
+        names.add(period.name)
+        if period.home_attacks not in (None, "left", "right"):
+            raise TrackingFormatError("period home_attacks must be left, right or null")
+        bounds = (period.start_frame, period.end_frame)
+        if any(isinstance(v, bool) or not isinstance(v, int) for v in bounds):
+            raise TrackingFormatError("period frames must be integers")
+        if not (0 <= period.start_frame <= period.end_frame < n_frames):
+            raise TrackingFormatError(
+                "period bounds must satisfy 0 <= start <= end < n_frames"
+            )
+        if period.start_frame <= previous_end:
+            raise TrackingFormatError("periods must be sorted and must not overlap")
+        previous_end = period.end_frame
 
 
 def validate_frames(frames: pd.DataFrame, meta: MatchMeta) -> pd.DataFrame:
@@ -103,6 +137,7 @@ def validate_frames(frames: pd.DataFrame, meta: MatchMeta) -> pd.DataFrame:
             raise TrackingFormatError(
                 "segment bounds must satisfy 0 <= start <= end < n_frames"
             )
+    validate_periods(meta.periods, meta.n_frames)
     for team in (meta.home, meta.away):
         if not isinstance(team.colour, str) or not re.fullmatch(
             r"#[0-9A-Fa-f]{6}", team.colour
@@ -244,12 +279,32 @@ class Clip:
         return 0 <= frame < self.meta.n_frames and bool(self._usable[frame])
 
 
+def _meta_text(meta: MatchMeta) -> str:
+    data = asdict(meta)
+    if not data["periods"]:
+        # Older program versions reject unknown keys; keep their clips readable.
+        del data["periods"]
+    return json.dumps(data, indent=2) + "\n"
+
+
+def write_meta(folder: Path, meta: MatchMeta) -> None:
+    """Replace only match.json of a saved clip, safely: write aside, then replace."""
+    folder = Path(folder)
+    validate_periods(meta.periods, meta.n_frames)
+    temporary = folder / "match.json.tmp"
+    try:
+        temporary.write_text(_meta_text(meta), encoding="utf-8")
+        os.replace(temporary, folder / "match.json")
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def save_clip(clip: Clip, folder: Path) -> None:
     folder = Path(folder)
     frames = validate_frames(clip.frames, clip.meta)
     view = None if clip.view is None else validate_view(clip.view, clip.meta)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "match.json").write_text(json.dumps(asdict(clip.meta), indent=2) + "\n")
+    (folder / "match.json").write_text(_meta_text(clip.meta), encoding="utf-8")
     frames.to_parquet(folder / "frames.parquet", index=False)
     if view is None:
         (folder / "view.parquet").unlink(missing_ok=True)
@@ -271,6 +326,7 @@ def load_clip(folder: Path) -> Clip:
         data["home"] = TeamMeta(**data["home"])
         data["away"] = TeamMeta(**data["away"])
         data["segments"] = [Segment(**s) for s in data["segments"]]
+        data["periods"] = [Period(**p) for p in data.get("periods", [])]
         clip = Clip(
             MatchMeta(**data),
             pd.read_parquet(folder / "frames.parquet"),

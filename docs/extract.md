@@ -112,6 +112,11 @@ exceed both kit spreads (four times median cluster distance) and ΔE 15; no
 fixed percentage becomes referees. Midfield outliers become referees; those
 near a goal join the team on that side. Detector classes override colour.
 Home labels the lower mean x in the first usable second, not a known club.
+"That side" is the team mean x over the whole clip, which is wrong after a change
+of ends (mistake M-003). With `--first-half`/`--second-half` (clip seconds) the
+mean x is taken per half, and the track is compared with the half where most of
+its frames lie; a track outside every half becomes `unknown` rather than a guess.
+Home is still the team on the left at the start, whatever `--home-attacks-first` says.
 
 Tracks are dropped if their median lies more than 0.5 m outside either pair of
 pitch lines, or if most observations are outside the pitch. Whole-track rejection uses all finite projections; a 2 m per-row margin is

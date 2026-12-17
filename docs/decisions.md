@@ -200,3 +200,38 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   states a licence for its weights, and the NDA text could not be read automatically.
 - Rejected: Treating the GPL/MIT code licence as covering the weights, because weights are a separate work.
   Using published accuracy as if it applied to our footage, because it comes from one league and one broadcaster.
+
+## D-018: `match.json` has a `periods` key only when periods exist
+- Date: 2026-12-17
+- Status: active
+- Plan: 003
+- Decision: `save_clip` leaves the key `periods` out of `match.json` when `MatchMeta.periods` is empty.
+  Loading treats a missing key as an empty list. `FORMAT_VERSION` stays 1.
+- Reason: Older program versions call `MatchMeta(**data)` and fail on an unknown key. Writing
+  `"periods": []` into every file would make every new clip unreadable for them, although nothing
+  in it needs periods. Only a clip that really has periods needs a new program.
+- Rejected: Always writing the key (simpler, but breaks old programs for every clip). Raising
+  `FORMAT_VERSION` to 2, because plan 003 keeps the version and old clips must stay readable.
+
+## D-019: With periods, a frame outside every period has no direction
+- Date: 2026-12-17
+- Status: active
+- Plan: 003
+- Decision: When a clip has periods, `attack_directions_at` ignores the clip-wide `home_attacks`
+  and returns the direction of the period holding the frame, or `None` outside every period.
+  A goalkeeper or odd-coloured track that lies outside every period gets the role `unknown`.
+- Reason: Plan 003 defines it so. The clip-wide value is exactly what is wrong after a change of
+  ends, and "unknown is not zero": a guessed team would put a keeper into the wrong team's shape.
+- Rejected: Falling back to the clip-wide direction outside the periods (it would hide a warm-up
+  frame problem but could be the wrong way round). Guessing the team from the kit colour, because
+  a keeper's kit is by definition not close to either team's kit.
+
+## D-020: `stats` always has a `periods` key
+- Date: 2026-12-17
+- Status: active
+- Plan: 003
+- Decision: The JSON of `stats` always contains `periods`, an empty list when the clip has none.
+  `attack_directions` stays as it was.
+- Reason: Consumers get one stable shape. For an old clip every other key is identical to before
+  (checked on 2026-12-17 against the code of `main`).
+- Rejected: Adding the key only when periods exist, because a script would then need a special case.
