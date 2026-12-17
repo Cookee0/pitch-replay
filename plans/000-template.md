@@ -1,0 +1,59 @@
+# 000: Title
+
+Copy this file to `plans/NNN-short-description.md`, using the next free three-digit number
+(001 to 999), and add the plan to [INDEX.md](../INDEX.md). Never reuse a number.
+
+Write for a developer who knows nothing about earlier conversations. Use exact file names,
+function names, numbers and commands. Avoid words such as "appropriate" or "properly".
+
+- Status: not started
+- Depends on: none
+- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
+  [mistakes](../docs/mistakes.md).
+
+## Goal
+
+What the user can do afterwards that they cannot do now, in two or three sentences.
+
+## Not included
+
+What somebody might expect here but must not build.
+
+## Background
+
+How the relevant code works today, with file and function names.
+
+## Files
+
+- Change: existing files likely to be touched.
+- Create: new files, including tests.
+- Leave alone: files that must not change.
+
+## Definitions
+
+Exact formulas, names, units, limits and edge cases.
+
+## Steps
+
+1. One small change. Name the failing test to write first, then the code to write.
+
+## Acceptance checks
+
+- [ ] A command to run, and the result it must give.
+
+## Stop and ask the user if
+
+- A condition under which continuing would be guessing.
+
+## Outcomes and decisions
+
+Fill this in **while** working, not afterwards.
+
+- Started / finished:
+- What was built:
+- Differences from the plan, and why:
+- Real results of the acceptance checks:
+- Decisions added to docs/decisions.md:
+- Mistakes added to docs/mistakes.md:
+- INDEX.md updated:
+- Left open:

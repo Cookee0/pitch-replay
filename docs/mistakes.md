@@ -1,0 +1,57 @@
+# Mistakes and traps
+
+> **This file must always be up to date.** Add an entry as soon as you understand a mistake, in
+> the same change that corrects it. Read the whole file before you start work.
+
+Record wrong assumptions, failed approaches, introduced bugs and misleading tests. The purpose is
+prevention, not blame. Newest entries go at the bottom. When the cause is gone, keep the entry and
+set its status to `fixed`.
+
+## Entry format
+
+```markdown
+## M-000: Short title
+- Date: YYYY-MM-DD
+- Status: open, or fixed in <plan or commit>
+- What happened: the visible problem.
+- Cause: the real reason, or "not established".
+- Rule: what to do, or never do, from now on.
+```
+
+## M-001: Pass counts are not credible on broadcast clips
+- Date: 2026-12-17
+- Status: open, plan 006
+- What happened: A 27-second clip produced 27 home passes and 0 away passes.
+- Cause: `_pass_events` counts every change of nearest track within a team. Broken tracks and
+  wrong team labels are likely contributors; their shares are not established.
+- Rule: Never use `pass_count` as truth or as a test reference. Check results against footage.
+
+## M-002: Code that works on clips can fail on a match
+- Date: 2026-12-17
+- Status: open, plan 002
+- What happened: The ball-box loop in `run_extract` filters all detections once per ball frame.
+  It took 4.5 ms per lookup with 270,000 rows. Extrapolated to a match, that is about an hour.
+- Cause: Table filtering inside a per-frame loop.
+- Rule: Group once before the loop. Test new code with a match-sized table.
+
+## M-003: One attacking direction for a whole match
+- Date: 2026-12-17
+- Status: open, plan 003
+- What happened: The format stores one direction per clip, but teams change ends at half-time.
+  `assign_roles` also gives goalkeepers to a team by the average side over the whole clip.
+- Cause: The design assumed short clips.
+- Rule: Never use whole-clip sides or directions for a full match.
+
+## M-004: Live detections exist only in memory
+- Date: 2026-12-17
+- Status: open, plan 001
+- What happened: Found by reading `run_live`: a crash before the end loses all detections.
+- Cause: Results are collected in a list and passed on only after the stream ends.
+- Rule: Long-running work must save its progress to disk regularly.
+
+## M-005: Some tests fail on Windows for reasons unrelated to the change
+- Date: 2026-12-17
+- Status: open
+- What happened: Two FFmpeg tests fail on every run on Windows.
+- Cause: They execute a `#!/bin/sh` script directly, which Windows cannot do.
+- Rule: Compare with the baseline in AGENTS.md before assuming that you broke something.
