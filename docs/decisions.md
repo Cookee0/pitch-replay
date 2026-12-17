@@ -119,6 +119,8 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Decision: Tests with a time limit have the marker `slow` and do not run by default. GitHub Actions
   runs the base tests on Windows and Ubuntu for every push and pull request.
 - Reason: Time limits depend on what else the PC is doing, and permanently red tests get ignored.
+- Addition (user's wish): `slow` tests are never run during a review or before a commit or push, because
+  they take too long. Only the user runs them by hand. The `plan-reviewer` agent and AGENTS.md say so.
 - Rejected: Higher limits, because they would hide a real slowdown. Extraction tests on GitHub, because
   they need a very large installation; run them locally.
 
