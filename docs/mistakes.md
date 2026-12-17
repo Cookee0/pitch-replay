@@ -114,7 +114,47 @@ set its status to `fixed`.
   also assert that the error is not the "unknown command" kind (`invalid choice: 'periods'`,
   `unrecognized arguments`). An error test that passes against an empty implementation tests nothing.
 
-## M-015: Two `extract` runs from different virtual environments are not comparable
+## M-012: A test changed a value to what it already was
+- Date: 2026-12-17
+- Status: fixed in plan 004
+- What happened: The fingerprint test set `home_attacks="left"` and passed. The "outdated" test set
+  `home_attacks="right"` and failed, because the synthetic clip already has `"right"`.
+- Cause: The new value was chosen without looking at the old one.
+- Rule: A test that expects a change must first assert that the value really differs (or use a value no
+  fixture has, such as `source="edited"`).
+
+## M-013: CLI tests ignored the exit code of their set-up commands
+- Date: 2026-12-17
+- Status: set-up checks fixed in plan 004; the one-off failure is open (cause not established)
+- What happened: One full run of `tests/test_cli.py` failed in a test that read the output of an earlier
+  `main(["analyse", ...])`. The output was empty, the error text had been discarded, and 60 reruns could not
+  reproduce it. The cause is not known; a transient Windows `PermissionError` when renaming the new folder
+  is the most likely one, so `save_analysis` now retries that.
+- Cause: Set-up calls were written as `main([...])` without `assert ... == 0`.
+- Rule: Check the exit code of every set-up command in a test and show `capsys.readouterr().err` in the
+  assertion message (see `_analyse` in `tests/test_cli.py`).
+
+## M-014: Possession share is 0.0 for both teams when no frame has an owner
+- Date: 2026-12-17
+- Status: open; found by the review of plan 004, not changed there (`stats.py` is out of its scope)
+- What happened: `stats._share` returns `{"home": 0.0, "away": 0.0}` when no frame has a known owner. Unknown is
+  stored as zero, against the data rules. Every saved analysis copies it in `results.summary.possession_share`.
+- Cause: `if total else 0.0`.
+- Rule: Fix it where possession is next touched (plan 006): return `None` for an unknown share and let the HUD
+  and the scoreboard show a dash. Until then, do not read `0.0` / `0.0` as "no possession".
+
+## M-015: A new worktree installs other package versions than the lock file
+- Date: 2026-12-17
+- Status: open
+- What happened: `uv pip install -e ".[dev,extract]"` in a new worktree installed rfdetr 1.13.2, while
+  `uv.lock` and the main folder have 1.7.1. The detector measurements of plan 011 were made with 1.7.1.
+- Cause: `uv pip install` resolves the version ranges in `pyproject.toml` (`rfdetr>=1.4,<2`) again and
+  ignores `uv.lock`.
+- Rule: When a plan depends on measured speed or model output, compare `uv pip list` of the worktree with
+  the main folder, and pin the differing package (`uv pip install --python .\.venv\Scripts\python.exe
+  "rfdetr==1.7.1"`). Write the versions into the plan's results.
+
+## M-016: Two `extract` runs from different virtual environments are not comparable
 - Date: 2026-12-17
 - Status: open
 - What happened: To check "identical roles before and after", `extract` ran once with the main folder's `.venv` and
@@ -122,12 +162,12 @@ set its status to `fixed`.
   change could not have caused it.
 - Cause: not fully established. Both runs wrote a new detection cache file instead of reusing the copied one, so the
   detections were made again, and they differed. The two environments are likely to hold other package versions
-  (see the entry about worktrees and the lock file in plan 011's branch); this was not checked.
+  (see M-015); this was not checked.
 - Rule: To compare two versions of a stage, run both from the same environment and the same copy of `.cache`, and
   change only the file under test. Check that the stage before it printed a cache hit. Here the second pair of runs
   gave identical `frames.parquet` files.
 
-## M-016: The normal role assignment calls assistant referees players
+## M-017: The normal role assignment calls assistant referees players
 - Date: 2026-12-17
 - Status: open
 - What happened: On the demo clip `assign_roles` labels 4 of 80 tracks as `home` or `away` although they are

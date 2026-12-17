@@ -267,7 +267,47 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   replays and close-ups, and a wrong guess would swap all totals unnoticed. Keeping "left is home" as the
   only rule: consistent but arbitrary.
 
-## D-024: Fixed kits are classified by the nearer kit; `assign_roles` keeps its own clusters
+## D-023: Saved analyses are immutable folders keyed by a fingerprint of the clip data
+- Date: 2026-12-17
+- Status: active
+- Plan: 004
+- Decision: `analyse` writes a new folder `CLIP/analyses/<UTC time>-<label>/` and never overwrites or deletes
+  one. Each analysis stores the SHA-256 of `match.json`, `frames.parquet` and `view.parquet` (name and
+  bytes of each). If the clip's value differs, the analysis is listed as `outdated` but kept. `--again NAME`
+  makes a new analysis from the saved parameters; the old one stays. `analysis.json` does not name the video.
+- Reason: Numbers that were shown or shared must stay reproducible. `periods` rewrites `match.json` and
+  changes statistics, so an old analysis must say that it no longer matches. The video is not needed for any
+  statistic, so renaming or deleting it must not matter.
+- Consequences: A NaN or infinite number in `results` is saved as `null` (plan: unknown is null). Writes go to a hidden `.tmp-*` folder and are renamed, with a short retry on Windows
+  `PermissionError`. `list_analyses` shows an unreadable folder with its error instead of hiding it or failing.
+  The fingerprint reads whole files; for a full match (about 100 MB) that is a fraction of a second.
+- Rejected: Overwriting by label (loses old numbers). Fingerprinting the parsed table (slower, and equal tables
+  could still differ in bytes without any change in meaning, which would only cause a harmless "outdated").
+  Including `boxes.parquet` (it never changes a statistic). A database (the plan excludes it).
+
+## D-024: Fast CUDA path in the RF-DETR detector, with an off switch
+- Date: 2026-12-17
+- Status: active
+- Plan: 011
+- Decision: On CUDA, `RFDetrDetector` calls `optimize_for_inference(compile=False, dtype=float16)`, converts
+  frames to RGB floats on the GPU (`to_rgb_tensors`), passes `include_source_image=False`, and uses batch 8.
+  CPU and MPS are unchanged (batch 4). `optimize=False` restores float32 and CPU conversion, `half=False`
+  keeps float32. An explicit `batch` always wins.
+- Reason: Measured on the RTX 2080 with the demo clip: 13 to 17 frames/s before, about 57 after, and 99.8% of
+  person boxes matched with IoU 0.9 or more. About three quarters of the old time was spent converting
+  1080p images on the CPU, not in the network.
+- Consequence: The default batch is resolved in `__init__` (`run_live` reads it before the first `detect`).
+  The detection cache key already contains the source of `detect.py` and the detector settings, so old
+  caches are not reused. Float16 results differ slightly from float32: about 0.2% of person boxes no longer
+  match with IoU 0.9, and box edges are quantised to about 1 pixel at 1080p (fewer distinct coordinates).
+- Accepted by the user (2026-12-17): on the demo clip `usable_frames` rose from 675 to 686 (+1.6%) with
+  float16, because the mapping uses the person boxes. The same three mapping gaps remain, their edges move by 1
+  to 4 frames. Float32 with GPU conversion is identical to the old result but runs at only about 20 frames/s.
+  Plan check 3 was relaxed from "unchanged" to "within 5%, same number of mapping gaps" for this reason.
+- Rejected: `compile=True` (no gain, and a fixed batch size). A lower resolution (loses the ball: 156 of 192
+  frames at 512). Another detector, TensorRT or ONNX Runtime (new dependency, outside the plan).
+
+## D-025: Fixed kits are classified by the nearer kit; `assign_roles` keeps its own clusters
 - Date: 2026-12-17
 - Status: active
 - Plan: 019
@@ -278,11 +318,11 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Reason: A new block has no cluster labels, only the stored kits. Keeping the old path for `assign_roles` made
   "identical roles before and after" provable: 400 random scenarios and the demo clip give identical results.
 - Consequence: On the demo clip, fixed kits give another role to 4 of 80 tracks (3.4% of the rows). All four are
-  assistant referees with flags on the touchline, which the normal extraction calls players (M-016).
+  assistant referees with flags on the touchline, which the normal extraction calls players (M-017).
 - Rejected: Storing the KMeans centres in `Kits` (the plan says medians, and medians resist officials). Rewriting
   `assign_roles` on top of `roles_from_kits`: borderline tracks could change roles without any new evidence.
 
-## D-025: Keep `ORIENT_RATIO = 0.6` and `ORIENT_MAX_DELTA_E = 40` after measuring one broadcast
+## D-026: Keep `ORIENT_RATIO = 0.6` and `ORIENT_MAX_DELTA_E = 40` after measuring one broadcast
 - Date: 2026-12-17
 - Status: active
 - Plan: 019

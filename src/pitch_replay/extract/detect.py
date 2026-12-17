@@ -18,7 +18,34 @@ class Detector(Protocol):
     def detect(self, frames: Iterable[tuple[int, np.ndarray]]) -> pd.DataFrame: ...
 
 
+def to_rgb_tensors(images: list[np.ndarray], device: str) -> list:
+    """BGR `uint8` images as RGB float tensors in [0, 1] on `device`.
+
+    The `uint8` copy goes to the device first and is converted there, so the CPU does not
+    turn every 1080p frame into floats (plan 011, step 6).
+    """
+    import torch
+
+    return [
+        torch.from_numpy(np.ascontiguousarray(im))
+        .to(device)
+        .flip(-1)
+        .permute(2, 0, 1)
+        .float()
+        .div_(255)
+        for im in images
+    ]
+
+
 class RFDetrDetector:
+    """RF-DETR people and ball detector.
+
+    On CUDA the model is optimised for inference in half precision and the frames are converted
+    to floats on the GPU instead of the CPU (plan 011, D-024). ``batch`` defaults to 8 there and
+    to 4 elsewhere. ``optimize=False`` keeps the plain float32 model and CPU conversion;
+    ``half=False`` optimises but stays in float32. CPU and MPS are never changed.
+    """
+
     def __init__(
         self,
         size: str = "nano",
@@ -28,18 +55,24 @@ class RFDetrDetector:
         ball_conf: float = 0.15,
         weights: Path | None = None,
         class_map: dict[int, str] | None = None,
-        batch: int = 4,
+        batch: int | None = None,
+        optimize: bool = True,
+        half: bool = True,
     ):
         if size not in ("nano", "small", "medium", "large"):
             raise ValueError("Apache sizes: nano, small, medium, large")
-        if batch < 1 or resolution < 1:
+        if (batch is not None and batch < 1) or resolution < 1:
             raise ValueError("batch and resolution must be positive")
         self.size, self.resolution, self.device = size, resolution, device
         self.person_conf, self.ball_conf, self.weights = person_conf, ball_conf, weights
         self.class_map = (
             class_map if class_map is not None else {1: "person", 37: "ball"}
         )
-        self.batch = batch
+        self.optimize, self.half = optimize, half
+        # Resolved now, because run_live reads `batch` before the first detect() call.
+        self._device = select_device(device)
+        self._fast = optimize and self._device.startswith("cuda")
+        self.batch = batch if batch is not None else 8 if self._fast else 4
         self._model = None
 
     def _load(self):
@@ -55,13 +88,19 @@ class RFDetrDetector:
                     "large": "RFDETRLarge",
                 }[self.size],
             )
-            kwargs = {
-                "resolution": self.resolution,
-                "device": select_device(self.device),
-            }
+            kwargs = {"resolution": self.resolution, "device": self._device}
             if self.weights is not None:
                 kwargs["pretrain_weights"] = str(Path(self.weights).resolve())
             self._model = cls(**kwargs)
+            if self._fast:
+                import torch
+
+                # compile=True gained nothing (plan 011); without it any batch size works.
+                self._model.optimize_for_inference(
+                    compile=False,
+                    batch_size=self.batch,
+                    dtype=torch.float16 if self.half else torch.float32,
+                )
         return self._model
 
     def detect(self, frames: Iterable[tuple[int, np.ndarray]]) -> pd.DataFrame:
@@ -69,9 +108,16 @@ class RFDetrDetector:
 
         def flush():
             model = self._load()
+            images = [im for _, im in pending]
+            images = (
+                to_rgb_tensors(images, self._device)
+                if self._fast
+                else [cv2.cvtColor(im, cv2.COLOR_BGR2RGB) for im in images]
+            )
             predictions = model.predict(
-                [cv2.cvtColor(im, cv2.COLOR_BGR2RGB) for _, im in pending],
+                images,
                 threshold=min(self.person_conf, self.ball_conf),
+                include_source_image=False,
             )
             if not isinstance(predictions, list):
                 predictions = [predictions]

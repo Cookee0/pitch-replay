@@ -10,6 +10,13 @@ from pathlib import Path
 
 from kloppy.exceptions import KloppyError
 
+from .analysis import (
+    list_analyses,
+    load_analysis,
+    run_analysis,
+    safe_analysis_path,
+    save_analysis,
+)
 from .export import render_video
 from .importers import import_open_data
 from .renderer import RenderOptions
@@ -96,6 +103,20 @@ def _parser():
     )
     periods.add_argument("folder", type=Path)
     _add_period_arguments(periods)
+
+    analyse = sub.add_parser(
+        "analyse", help="calculate and save an analysis next to the clip"
+    )
+    analyse.add_argument("folder", type=Path)
+    analyse.add_argument("--label", help="a short name, part of the folder name")
+    analyse.add_argument(
+        "--again",
+        metavar="NAME",
+        help="calculate again with the parameters of a saved analysis, as a new one",
+    )
+    analyses = sub.add_parser("analyses", help="list the saved analyses of a clip")
+    analyses.add_argument("folder", type=Path)
+    analyses.add_argument("--show", metavar="NAME", help="print analysis.json")
 
     for command in ("calibrate", "extract"):
         p = sub.add_parser(command)
@@ -347,6 +368,37 @@ def _periods_command(args):
     write_meta(args.folder, replace(meta, periods=periods))
 
 
+def _analyse_command(args):
+    parameters, label = None, args.label or ""
+    if args.again is not None:
+        saved = load_analysis(safe_analysis_path(args.folder, args.again), False)
+        parameters = saved.parameters
+        label = args.label if args.label is not None else saved.label
+    clip = load_clip(args.folder)
+    print(save_analysis(run_analysis(clip, parameters, label), args.folder))
+
+
+def _analyses_command(args):
+    if args.show is not None:
+        path = safe_analysis_path(args.folder, args.show)
+        print((path / "analysis.json").read_text(encoding="utf-8"), end="")
+        return
+    if not (args.folder / "match.json").is_file():
+        raise ValueError(f"{args.folder} is not a clip folder (no match.json)")
+    entries = list_analyses(args.folder)
+    if not entries:
+        print("No analyses yet. Create one with: pitch-replay analyse FOLDER")
+    for entry in entries:
+        if entry.analysis is None:
+            print(f"{entry.name}  unreadable: {entry.error}")
+            continue
+        state = {True: "outdated", False: "current", None: "unknown"}[entry.outdated]
+        a = entry.analysis
+        print(
+            f"{entry.name}  {a.created_at}  {a.label or '-'}  v{a.package_version}  {state}"
+        )
+
+
 def _direction_note(result):
     """The stderr line of `stats`: where the attack directions came from."""
     label = {"metadata": "metadata", None: "unknown"}
@@ -393,6 +445,10 @@ def main(argv: list[str] | None = None) -> int:
             _live_finish_command(args)
         elif args.command == "periods":
             _periods_command(args)
+        elif args.command == "analyse":
+            _analyse_command(args)
+        elif args.command == "analyses":
+            _analyses_command(args)
         else:
             dimensions = (
                 _size(args.size or ("3840x1080" if args.side_by_side else "1920x1080"))

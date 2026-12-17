@@ -85,13 +85,22 @@ mapping). Old segments without a reason keep the camera-away display.
 ## Detection, roles and ball
 
 Default: RF-DETR Nano COCO at 768, person confidence 0.3, ball 0.15, batches of
-four. Nano, Small, Medium and Large have Apache-2.0 code/weights; other sizes
+eight on CUDA and four elsewhere. Nano, Small, Medium and Large have Apache-2.0 code/weights; other sizes
 are rejected. Weights download at runtime (`RF_HOME` overrides the runtime
 cache). RF-DETR 1.7.1 uses RGB batches and sparse COCO IDs 1/person, 37/ball.
 Fine-tuned detectors can supply `class_map` with referee/goalkeeper classes.
 CLI options include `--detector-weights`, `--model-size`, `--resolution` and
 `--device auto|mps|cuda|cpu`. Auto prefers MPS, CUDA, then CPU. CPU extraction
 is slower than real time; timing depends on the machine and resolution.
+
+On CUDA the detector optimises the model for inference in half precision (`float16`) and
+converts each frame to floats on the GPU instead of the CPU (`RFDetrDetector`, plan 011,
+D-024). CPU and MPS stay as before. On an RTX 2080 with 1080p footage this ran at about 57
+frames/s instead of 13 to 17, finding the same players and ball (`tools/bench_detect.py`
+prints the speed and the "same result" check for several settings). `RFDetrDetector(optimize=False)`
+returns to float32 and CPU conversion, `half=False` stays in float32. Lowering the resolution
+gains almost nothing and loses the ball, so do not use it for speed. Run a benchmark after
+changing torch or rfdetr: the optimisation depends on rfdetr's `optimize_for_inference`.
 
 ByteTrack comes from MIT `supervision>=0.19,<0.31`: 0.19 introduced the parameter
 names used here; 0.31 removed ByteTrack. The lock resolves 0.28.0 because RF-DETR's
