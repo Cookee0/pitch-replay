@@ -160,3 +160,15 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   "first run on GitHub is green") is not finished, even if the code is.
 - Rejected: Moving a plan when the code is finished, because the folder would then say "done" while a
   check is still open.
+
+## D-017: Event-model weights count as not allowed until their licence is clear
+- Date: 2026-12-17
+- Status: active
+- Plan: 010
+- Decision: Code, weights and training data are judged separately. A model whose weights have no stated licence,
+  or were trained on data under the SoccerNet NDA, is not used until the licence is clarified with its authors and
+  the NDA text is read by a person. Published accuracy is kept apart from accuracy measured on this project's footage.
+- Reason: Plan 010 step 3 says an unclear licence is "not allowed until clarified". None of the four repositories
+  states a licence for its weights, and the NDA text could not be read automatically.
+- Rejected: Treating the GPL/MIT code licence as covering the weights, because weights are a separate work.
+  Using published accuracy as if it applied to our footage, because it comes from one league and one broadcaster.

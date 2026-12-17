@@ -1,6 +1,6 @@
 # 010: Event model research
 
-- Status: not started
+- Status: in progress; steps 4 and 5 wait for the user (approval to download, tagged footage)
 - Depends on: none. Tags from plan 008 help with testing.
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -35,16 +35,22 @@ shots and crosses in this project's footage, and whether its licences allow it.
 
 Do this before changing any code, and write the result here.
 
-- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
-- [ ] The files and functions named in this plan exist and work as described in "Background".
-- [ ] No other agent is changing the same files.
-- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+- [x] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+      (Depends on: none.)
+- [x] The files and functions named in this plan exist and work as described in "Background".
+      (No code is involved. `tracking.py`/stats facts in Background were not needed. `docs/decisions.md` and `INDEX.md`
+      exist. Plan 006 defines the 60% line for precision and recall only as a stop condition for passes; there is no
+      other definition of precision and recall there except the one in step 6.)
+- [x] No other agent is changing the same files. Plans 001, 003 and 016 have worktrees; none of them lists
+      `docs/event-model-research.md`. All plans touch `INDEX.md` and the two logs, so numbers are checked at merge.
+- [ ] The steps still lead to the goal, and every acceptance check can be carried out. Steps 4 and 5 and the
+      third acceptance check's "measured" part need the user; see "Left open".
 
 You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
 definition or an acceptance check would have to change.
 
-- Checked on / at commit:
-- Corrections made to this plan:
+- Checked on / at commit: 2026-12-17 / 9f7e198
+- Corrections made to this plan: none to the text of the steps.
 
 ## Steps
 
@@ -77,11 +83,23 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished:
-- What was found:
-- Differences from the plan, and why:
-- Real results of the acceptance checks:
-- Decisions added to docs/decisions.md:
-- Mistakes added to docs/mistakes.md:
-- INDEX.md updated:
-- Left open:
+- Started / finished: 2026-12-17 / not finished.
+- What was found: see [docs/event-model-research.md](../../docs/event-model-research.md). Short version: the only
+  public family that covers the project's four events is T-DEED (GPL-3.0 code, 12 ball classes). Its reported AP
+  is 67 to 76 for headers, shots and crosses, and **1.21 for tackles**. No source states a licence for the weights,
+  and the training data is under the SoccerNet NDA, whose text could not be read automatically.
+- Differences from the plan, and why: steps 1 to 3 and the written part of step 6 are done. Step 4 (download,
+  separate environment) and step 5 (measurement on the user's footage) were not started, because both need
+  the user. The recommendation is therefore provisional.
+- Real results of the acceptance checks: none ticked yet.
+  - Every claim has a link and the date 2026-12-17: written; to be confirmed by the review.
+  - Measured results are separated from reported ones: the document has "3.1 Reported" and "3.2 Measured here
+    (none)".
+  - `git status` shows documents only: to be run before the review.
+- Decisions added to docs/decisions.md: D-017.
+- Mistakes added to docs/mistakes.md: none. (A first PDF fetch returned binary and no numbers; I extracted the text
+  locally instead. That is a tooling detail, not a project rule.)
+- INDEX.md updated: yes, link to the new document.
+- Left open: ask the user (1) may I download the T-DEED checkpoint and run it in `build/`; (2) footage with at
+  least 20 tagged events per type; (3) is distribution or commercial use planned. Then step 5, the final
+  recommendation, the review, and moving the plan to `plans/done/`.
