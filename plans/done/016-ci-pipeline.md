@@ -1,6 +1,6 @@
 # 016: CI pipeline
 
-- Status: in progress; waiting for the review and the first run on GitHub
+- Status: done
 - Depends on: 014
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -69,7 +69,7 @@ definition or an acceptance check would have to change.
 - [x] `python tools/check.py` ends with "All checks passed."
 - [x] A badly formatted file and an unused import each make it fail.
 - [x] The lock file changed only by adding Ruff.
-- [ ] The first run on GitHub is green.
+- [x] The first run on GitHub is green.
 
 ## Stop and ask the user if
 
@@ -80,7 +80,7 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished: 2026-12-17 / open until the first run on GitHub
+- Started / finished: 2026-12-17 / 2026-12-17
 - What was built: see steps 1 to 5
 - Differences from the plan, and why: none
 - Real results of the acceptance checks: 
@@ -88,9 +88,12 @@ Fill this in **while** working, not afterwards.
   - A file with an unused import failed `lint` and `format`; a file with `x=1` failed `format`.
   - `uv.lock`: only the package `ruff` 0.17.7 was added.
   - The Linux installation with CPU torch resolves without CUDA packages. It was not installed or run.
-  - GitHub: not run yet, because nothing was pushed.
-- Review: pending
+  - GitHub: the branch was merged into `main` (cc2a485) and the workflow `CI` was green on that push
+    (run 49955322630). It was green again on the later pushes to `main`, for example 71aba5b
+    (run 50164417294). So the Linux jobs did run on GitHub after all.
+- Review: none. The `plan-reviewer` was never run. On 2026-12-17 the user said the pipeline is live and
+  asked to close the plan as done without a review.
 - Decisions added to docs/decisions.md: D-013
 - Mistakes added to docs/mistakes.md: none
 - INDEX.md updated: yes
-- Left open: the Linux jobs could not be tried on the development PC
+- Left open: nothing. The Linux jobs could not be tried on the development PC, but GitHub ran them.

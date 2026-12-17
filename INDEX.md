@@ -49,7 +49,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - [013 Ultralytics fallback](plans/open/013-ultralytics-fallback.md)
 - [014 Reliable tests and checks](plans/done/014-reliable-checks.md)
 - [015 Reference set](plans/open/015-reference-set.md)
-- [016 CI pipeline](plans/open/016-ci-pipeline.md)
+- [016 CI pipeline](plans/done/016-ci-pipeline.md)
 
 ## Folders
 
