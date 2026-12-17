@@ -438,6 +438,14 @@ def test_max_seconds_does_not_wait_for_a_new_connection(tmp_path, monkeypatch):
     assert "new connection" not in text
 
 
+def test_the_time_limit_also_ends_the_wait_for_a_new_connection():
+    def never(open_timeout_s):
+        raise AssertionError("the limit has passed; no new attempt")
+
+    past = live.time.perf_counter() - 1
+    assert live._wait_for_connection(never, None, 900.0, past) is None
+
+
 def test_free_disk_space_is_printed_and_low_space_warned(tmp_path, monkeypatch):
     from collections import namedtuple
 

@@ -400,9 +400,11 @@ def _record_part(
 _RETRY_SLEEP_S = 2.0
 
 
-def _wait_for_connection(open_source, store, reconnect_timeout_s, status):
-    """Try to open the stream again until ``reconnect_timeout_s`` has passed."""
+def _wait_for_connection(open_source, store, reconnect_timeout_s, deadline):
+    """Try to open the stream again until ``reconnect_timeout_s`` or the time limit."""
     give_up = time.perf_counter() + reconnect_timeout_s
+    if deadline is not None:
+        give_up = min(give_up, deadline)
     while True:
         remaining = give_up - time.perf_counter()
         if remaining <= 0:
@@ -511,7 +513,7 @@ def run_live(
                         "connection; Ctrl+C to finish"
                     )
             source = _wait_for_connection(
-                open_source, store, reconnect_timeout_s, status
+                open_source, store, reconnect_timeout_s, deadline
             )
             if source is None and status and reconnect_timeout_s > 0:
                 status("no new connection: gave up, finishing the session")

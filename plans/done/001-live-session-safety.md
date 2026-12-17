@@ -1,6 +1,6 @@
 # 001: Live session safety
 
-- Status: in progress
+- Status: done
 - Depends on: nothing open. The live streaming work is finished and committed (f831a07).
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -119,7 +119,7 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished: 2026-12-17 / 2026-12-17 (review still to do).
+- Started / finished: 2026-12-17 / 2026-12-17.
 - What was built: `extract/live_store.py` (`LiveStore`: create, open, start_part, append, update, finish,
   load_detections, all files written to a temporary path and replaced). In `extract/live.py`: `run_live`
   saves a chunk every 30 s and in `finally`, handles stalls and lost connections (parts, reconnect wait),
@@ -140,7 +140,7 @@ Fill this in **while** working, not afterwards.
   - The part folder must exist before FFmpeg starts; found by a test.
 - Real results of the acceptance checks (Windows, real FFmpeg and SRT with a passphrase, 960x540 at 10 fps,
   helper scripts in the scratchpad, not in the repository):
-  - Tests: `tools/check.py --fix` ends with "All checks passed.": 416 passed, 7 deselected.
+  - Tests: `tools/check.py --fix` ends with "All checks passed.": 417 passed, 7 deselected (after the review fix).
   - Kill: after about 9 s the driver process was killed with `Stop-Process -Force`. `session.json` still said
     `recording`, one chunk was saved. `pitch-replay live-finish OUT --calibration FILE` made the MP4 and a clip
     (34 frames, 31 usable, 24 tracks); it loaded with `load_clip`. `_NoDetector` is installed there and
@@ -152,7 +152,11 @@ Fill this in **while** working, not afterwards.
     `run_live`, `LiveSource`, FFmpeg and SRT with a fake detector. A real 90-minute stream was not tested.
   - Frame counts: a full 20 s stream (201 frames sent) gave `received` 139 and an MP4 of 139 frames, so the
     two always matched and the "stop and ask" condition did not occur.
-- Review:
+- Review: `plan-reviewer` on Sonnet (the plan changes `extract/`), verdict PASS, 1 round, no blocking findings.
+  Finding 1 accepted and fixed: `--max-seconds` did not end the wait for a new connection (new test
+  `test_the_time_limit_also_ends_the_wait_for_a_new_connection`). Finding 2 (Review line, folder) is done by this
+  entry. Finding 3 (the reviewer may not run the full suite) is answered by the final `tools/check.py` run.
+  No findings rejected.
 - Decisions added to docs/decisions.md: D-015 (session folder, parts, never overwritten, no joining),
   D-016 (video must match counted frames).
 - Mistakes added to docs/mistakes.md: M-009 (uv installed into the main venv; fixed, AGENTS.md changed),
