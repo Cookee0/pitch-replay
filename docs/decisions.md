@@ -267,7 +267,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   replays and close-ups, and a wrong guess would swap all totals unnoticed. Keeping "left is home" as the
   only rule: consistent but arbitrary.
 
-## D-023: Fixed kits are classified by the nearer kit; `assign_roles` keeps its own clusters
+## D-024: Fixed kits are classified by the nearer kit; `assign_roles` keeps its own clusters
 - Date: 2026-12-17
 - Status: active
 - Plan: 019
@@ -282,7 +282,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Rejected: Storing the KMeans centres in `Kits` (the plan says medians, and medians resist officials). Rewriting
   `assign_roles` on top of `roles_from_kits`: borderline tracks could change roles without any new evidence.
 
-## D-024: Keep `ORIENT_RATIO = 0.6` and `ORIENT_MAX_DELTA_E = 40` after measuring one broadcast
+## D-025: Keep `ORIENT_RATIO = 0.6` and `ORIENT_MAX_DELTA_E = 40` after measuring one broadcast
 - Date: 2026-12-17
 - Status: active
 - Plan: 019

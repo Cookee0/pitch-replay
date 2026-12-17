@@ -153,7 +153,7 @@ Fill this in **while** working, not afterwards.
     the plan's evidence rule cannot be checked inside it, because it knows no blocks; the caller counts them.
     (The first version defaulted to 6; the reviewer was right that this contradicted the definition.)
   - `assign_roles` does not call `roles_from_kits`. It keeps the KMeans labels and centres of its own clip, and
-    both use the same `_classify`. Reason in D-023.
+    both use the same `_classify`. Reason in D-024.
   - `orient_kits` does not look at `home_confirmed`: a user's decision (X key) could be overwritten by a later call.
     Documented in `docs/extract.md`; the caller must not call it after the user decided.
   - `roles_from_kits` has no `periods` argument (not in the plan's signature). The side of a goal comes from
@@ -166,7 +166,7 @@ Fill this in **while** working, not afterwards.
   - Distances: home kit to left bar 14.7; away kit to right bar 22.0; home kit to right bar 83.8; away kit to
     left bar 98.7. Sum for the right order 36.7, for the wrong order 182.5; ratio 0.201 (0.20 to 0.20 on all seven
     frames).
-  - Result: both start values are confirmed with a wide margin and kept (D-024). They are not validated for any
+  - Result: both start values are confirmed with a wide margin and kept (D-025). They are not validated for any
     other broadcaster. All seven frames are the same match and the same bars, so they are one measurement, not
     seven independent ones.
 - Step 7, demo clip (`extract` from cache, the clip has 87 tracks and 10094 rows; 80 tracks get a team or referee
@@ -198,8 +198,8 @@ Fill this in **while** working, not afterwards.
   same as before and `home_side=None` still gives `unknown`; (d) numbering gaps and collisions of D/M entries:
   renumber at the merge. The reviewer could not re-run the footage steps 6 and 7; they stay the author's
   measurements and need the user's look at the pictures.
-- Decisions added to docs/decisions.md: D-023, D-024.
+- Decisions added to docs/decisions.md: D-024, D-025.
 - Mistakes added to docs/mistakes.md: M-015, M-016.
 - INDEX.md updated: yes (the `teams.py` line).
 - Left open: the thresholds on more broadcasters; the assistant-referee error of the normal extraction (M-016);
-  the numbers D-023, D-024, M-015, M-016 may need renumbering at the merge (other branches also add entries).
+  the numbers D-024, D-025, M-015, M-016 were checked against main on 2026-12-17 (plan 004 merging there takes D-023 and M-012 to M-014); plan 011 also holds D-023 and M-012 uncommitted, so whichever of 011 and 019 merges second renumbers again.
