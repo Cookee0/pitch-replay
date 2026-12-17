@@ -183,3 +183,45 @@ def test_yellow_and_green_kits_are_not_mistaken_for_grass():
     for tid, hsv in kits.items():
         expected = lab([int(v) for v in bgr(hsv)[::-1]])
         assert np.linalg.norm(colours.loc[tid] - expected) < 5
+
+
+def green_and_yellow_squads(extra):
+    """Dark green spreads towards black, as on real footage; extra: (id, Lab, x, y)."""
+    rng = np.random.default_rng(1)
+    rows, places = [], []
+    for i in range(1, 21):
+        base, noise = ((86, -19, 77), 3) if i < 11 else ((42, -16, 1), 5)
+        rows.append((i, *(np.array(base) + rng.normal(0, noise, 3))))
+        places.append((0, i, -20.0 if i < 11 else 20.0, 0.0))
+    for tid, colour, x, y in extra:
+        rows.append((tid, *colour))
+        places.append((0, tid, x, y))
+    return (
+        pd.DataFrame(rows, columns=["track_id", "L", "a", "b"]),
+        pd.DataFrame(places, columns=["frame", "track_id", "x", "y"]),
+    )
+
+
+def test_black_officials_are_not_the_dark_green_team():
+    c, p = green_and_yellow_squads(
+        [(21, (27, 0, -4), 14.0, -5.0), (22, (25, 5, -10), -35.0, -33.2)]
+    )
+    r = assign_roles(c, p)[0].set_index("track_id").role
+    assert r[21] == "referee"  # in midfield
+    assert r[22] == "referee"  # assistant on the touchline, level with the box
+    assert r.loc[1:10].eq("home").all() and r.loc[11:20].eq("away").all()
+
+
+def test_dark_goalkeeper_and_player_on_the_touchline_stay_in_their_team():
+    c, p = green_and_yellow_squads(
+        [(21, (27, 0, -4), -48.0, 1.0), (22, (84, -17, 74), -30.0, 33.5)]
+    )
+    r = assign_roles(c, p)[0].set_index("track_id").role
+    assert r[21] == "home" and r[22] == "home"
+
+
+def test_black_kit_is_a_team_not_officials():
+    c, p = squads()
+    c.loc[c.track_id > 10, ["L", "a", "b"]] = [25, 0, -2]
+    r = assign_roles(c, p)[0].set_index("track_id").role
+    assert r.loc[11:20].eq("away").all()

@@ -10,6 +10,9 @@ from .video import VideoReader
 
 
 TURF_DELTA_E = 18.0
+# Officials in black: dark, nearly colourless, and not close to either kit.
+OFFICIAL_MAX_L, OFFICIAL_MAX_CHROMA, OFFICIAL_MIN_DELTA_E = 45.0, 12.0, 15.0
+TOUCHLINE_M = 1.5
 
 
 def _lab(bgr):
@@ -138,6 +141,23 @@ def assign_roles(
     threshold = np.maximum(15.0, 4 * spread)
     distances = np.linalg.norm(features[:, None, :] - centres[None, :, :], axis=2)
     outlier = pd.Series((distances > threshold[None, :]).all(axis=1), index=c.track_id)
+    # Assistants stand on the touchline, so weaker colour evidence is enough there.
+    touchline = med.y.abs().reindex(c.track_id) >= pitch_width / 2 - TOUCHLINE_M
+    assistant = touchline & (
+        distances > np.maximum(15.0, 2.5 * spread)[None, :]
+    ).all(axis=1)
+    # Medians: the officials themselves pull the mean of a dark kit towards black.
+    kits = np.array([np.median(features[km.labels_ == i], axis=0) for i in range(2)])
+    black = pd.Series(
+        (features[:, 0] < OFFICIAL_MAX_L)
+        & (np.linalg.norm(features[:, 1:], axis=1) < OFFICIAL_MAX_CHROMA)
+        & (
+            np.linalg.norm(features[:, None, :] - kits[None, :, :], axis=2)
+            > OFFICIAL_MIN_DELTA_E
+        ).all(axis=1),
+        index=c.track_id,
+    )
+    outlier |= black
     # Prefer explicit timestamps; the pipeline supplies t. Otherwise fps may be in attrs.
     if "t" in positions:
         early = positions.loc[positions.t < positions.t.min() + 1]
@@ -178,7 +198,7 @@ def assign_roles(
     )
     for tid in labels.index:
         cls = classes.get(tid, "person")
-        if cls == "referee":
+        if cls == "referee" or (cls != "goalkeeper" and assistant[tid]):
             assigned[tid] = "referee"
             continue
         if cls == "goalkeeper" or outlier[tid]:
