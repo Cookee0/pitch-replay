@@ -97,9 +97,11 @@ branch and folder next to the repository:
 git worktree add ..\pitch-replay-worktrees\014-reliable-checks -b plan/014-reliable-checks
 cd ..\pitch-replay-worktrees\014-reliable-checks
 uv venv --python 3.12
-uv pip install -e ".[dev,extract]"
+uv pip install --python .\.venv\Scripts\python.exe -e ".[dev,extract]"
 ```
 
+- Give `uv pip` the worktree's Python explicitly. If the shell has `VIRTUAL_ENV` set, a plain `uv pip install`
+  changes the main folder's environment instead (M-009).
 - The new folder contains **only committed files**. If the main folder has uncommitted changes that
   your plan needs, stop and ask the user to commit them first.
 - Ignored files such as footage, weights and `build/` are missing there. Use their full path in the

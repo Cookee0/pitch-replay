@@ -77,7 +77,8 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 ## Extraction modules
 
 - `pipeline.py`: runs all stages, caches them and publishes the result.
-- `live.py`: receives a stream and detects while it arrives.
+- `live.py`: receives a stream, detects while it arrives, and analyses a saved session (`live-finish`).
+  `live_store.py`: the session folder with its parts and saved detection chunks.
 - `video.py`: frame reader. `shots.py`: camera cuts. `detect.py`: people and ball detection.
 - `track.py`: tracking. `cleanup.py`: stitching and smoothing. `ball.py`: ball path.
 - `teams.py`: kit colours and roles.

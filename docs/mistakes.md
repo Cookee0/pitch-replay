@@ -44,7 +44,7 @@ set its status to `fixed`.
 
 ## M-004: Live detections exist only in memory
 - Date: 2026-12-17
-- Status: open, plan 001
+- Status: fixed in plan 001
 - What happened: Found by reading `run_live`: a crash before the end loses all detections.
 - Cause: Results are collected in a list and passed on only after the stream ends.
 - Rule: Long-running work must save its progress to disk regularly.
@@ -83,7 +83,7 @@ set its status to `fixed`.
 
 ## M-009: `uv pip install` in a worktree changed the main folder's environment
 - Date: 2026-12-17
-- Status: open
+- Status: fixed in plan 001
 - What happened: `uv pip install -e ".[dev,extract]"` run in a new worktree printed "Using Python 3.12 environment at:
   ...\pitch-replay\.venv", i.e. the main folder's venv. The main folder's editable install then pointed
   at the worktree, and the worktree's own venv had no pytest.
@@ -91,7 +91,7 @@ set its status to `fixed`.
   current folder.
 - Rule: In a worktree run `uv pip install --python .\.venv\Scripts\python.exe -e ".[dev,extract]"`, and check
   that the first line names the worktree. Check `import pitch_replay; print(pitch_replay.__file__)` in both
-  folders. AGENTS.md shows the plain command; fix it when the plan 001 work is merged.
+  folders. AGENTS.md now shows this command.
 
 ## M-010: Test data used a detection class the detectors never produce
 - Date: 2026-12-17

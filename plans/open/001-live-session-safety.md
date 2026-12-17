@@ -104,11 +104,11 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [ ] `pytest -q tests/extract/test_live.py tests/extract/test_live_store.py` passes.
-- [ ] Stream a local test video to the command, kill the Python process, run `live-finish`:
+- [x] `pytest -q tests/extract/test_live.py tests/extract/test_live_store.py` passes.
+- [x] Stream a local test video to the command, kill the Python process, run `live-finish`:
       a valid clip appears and no detection runs.
-- [ ] Stop and restart the sender: two parts exist and both can be loaded.
-- [ ] `session.json` and the console output contain no stream key.
+- [x] Stop and restart the sender: two parts exist and both can be loaded.
+- [x] `session.json` and the console output contain no stream key.
 
 ## Stop and ask the user if
 
@@ -119,12 +119,49 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished:
-- What was built:
+- Started / finished: 2026-12-17 / 2026-12-17 (review still to do).
+- What was built: `extract/live_store.py` (`LiveStore`: create, open, start_part, append, update, finish,
+  load_detections, all files written to a temporary path and replaced). In `extract/live.py`: `run_live`
+  saves a chunk every 30 s and in `finally`, handles stalls and lost connections (parts, reconnect wait),
+  warns about disk space; `finish_live` analyses every part into `part-NNN/clip` from saved data;
+  `check_frame_count`; `ensure_video`; `safe_url` and `redact`; `LiveSource.stop()` (sends `q`, keeps
+  counting). CLI: `live` with optional `--pitch-weights`, `--stall-timeout`, `--reconnect-timeout`, and the
+  new `live-finish`. README section rewritten. 41 new tests (375 before, 416 now).
 - Differences from the plan, and why:
-- Real results of the acceptance checks:
+  - Step 6: parts are not joined (decision D-015); each part always gets its own `part-NNN/clip`.
+  - A session that has parts is never overwritten, a session with no parts may be replaced. Otherwise a
+    failed first connection would block the next try. The detector is loaded before the session is
+    created, so a bad weights file does not block it either.
+  - `finish_live` collects errors per part and raises one error at the end, so one bad part does not hide
+    the others. A part without frames is skipped.
+  - `finish_live` uses the session's `detect_stride` for tracking; otherwise interpolation would be wrong.
+  - `LiveSource` now has `stdin=PIPE` (for `q`) and its error messages show only `safe_url`. The old
+    message printed the full URL, including a passphrase.
+  - The part folder must exist before FFmpeg starts; found by a test.
+- Real results of the acceptance checks (Windows, real FFmpeg and SRT with a passphrase, 960x540 at 10 fps,
+  helper scripts in the scratchpad, not in the repository):
+  - Tests: `tools/check.py --fix` ends with "All checks passed.": 416 passed, 7 deselected.
+  - Kill: after about 9 s the driver process was killed with `Stop-Process -Force`. `session.json` still said
+    `recording`, one chunk was saved. `pitch-replay live-finish OUT --calibration FILE` made the MP4 and a clip
+    (34 frames, 31 usable, 24 tracks); it loaded with `load_clip`. `_NoDetector` is installed there and
+    raises if used, so no detection ran.
+  - Restart: sender stopped and started again: `part-001` and `part-002` with 2 frames each, state
+    `complete`, both loadable, MP4s made, the run ended after the 25 s reconnect timeout.
+  - Key: 0 matches for the passphrase in the console output, stderr and `session.json`.
+  - NOT run: the real `live` command with the RF-DETR detector (no weights offline). The harness used the real
+    `run_live`, `LiveSource`, FFmpeg and SRT with a fake detector. A real 90-minute stream was not tested.
+  - Frame counts: a full 20 s stream (201 frames sent) gave `received` 139 and an MP4 of 139 frames, so the
+    two always matched and the "stop and ask" condition did not occur.
 - Review:
-- Decisions added to docs/decisions.md:
-- Mistakes added to docs/mistakes.md:
-- INDEX.md updated:
+- Decisions added to docs/decisions.md: D-015 (session folder, parts, never overwritten, no joining),
+  D-016 (video must match counted frames).
+- Mistakes added to docs/mistakes.md: M-009 (uv installed into the main venv; fixed, AGENTS.md changed),
+  M-010 (test data with an integer `cls`; fixed). M-004 set to fixed.
+- INDEX.md updated: yes (`live.py` line, `live_store.py`).
 - Left open:
+  - The first seconds of an SRT stream are lost at the start: 201 frames were sent, 139 arrived (about 6 s),
+    probably FFmpeg's input analysis. The loss is the same in the recording and the count, so nothing is
+    misaligned, but the start of a match could be missed. Not investigated; it needs its own plan.
+  - Chunks cover 30 s: a crash loses at most the frames since the last chunk and the unsaved batch.
+  - A part's `received` is only updated with each chunk, so a killed process gives a lower bound only.
+  - Live statistics on a second screen (D-012) still need their own plan.
