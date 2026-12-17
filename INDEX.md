@@ -31,7 +31,7 @@ are never reused. New plans start from [plans/000-template.md](plans/000-templat
 
 | Plan | Status | Depends on |
 | --- | --- | --- |
-| [001 Live session safety](plans/001-live-session-safety.md) | in progress | live streaming work finished |
+| [001 Live session safety](plans/001-live-session-safety.md) | not started | none |
 | [002 Full-match performance](plans/002-full-match-performance.md) | not started | 001, 011 |
 | [003 Match periods](plans/003-match-periods.md) | not started | team colour work finished |
 | [004 Saved analyses](plans/004-saved-analyses.md) | not started | none |

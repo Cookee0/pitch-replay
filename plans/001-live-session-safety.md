@@ -1,6 +1,6 @@
 # 001: Live session safety
 
-- Status: in progress; only the tests for steps 1 to 4 exist
+- Status: not started
 - Depends on: nothing open. The live streaming work is finished and committed (f831a07).
 - Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
   [mistakes](../docs/mistakes.md).
@@ -26,16 +26,15 @@ State on 2026-12-17; check it again, because another agent was editing this code
 - `run_extract` uses `config.detections` but does not write them to the cache.
 - `live` requires `--pitch-weights`, so it cannot start today: the project has no such file. Plan 012
   will create a `calibration.json` from the finished recording instead.
-- Tests for steps 1 to 4 are already written in `tests/extract/test_live.py` and
-  `tests/extract/test_live_store.py`. They are not committed and **fail on import** until
-  `live_store.py` and `finish_live` exist. They are the starting point; change them if a step below
-  says otherwise.
+- The tests for this plan do not exist yet. The user deleted an earlier attempt on purpose, including
+  `tests/extract/test_live.py`. Do not restore it from Git; write new tests from the steps below.
 
 ## Files
 
 - Change: `src/pitch_replay/extract/live.py`, `src/pitch_replay/cli.py`,
-  `tests/extract/test_live.py`, `tests/test_cli.py`, `README.md`.
-- Create: `src/pitch_replay/extract/live_store.py`, `tests/extract/test_live_store.py`.
+  `tests/test_cli.py`, `README.md`.
+- Create: `src/pitch_replay/extract/live_store.py`, `tests/extract/test_live.py`,
+  `tests/extract/test_live_store.py`.
 - Leave alone: `stats.py`, `renderer.py`, `viewer.py`, `extract/teams.py`.
 
 ## Definitions
@@ -55,6 +54,21 @@ live/
   `detect_stride`, and per part `width`, `height`, `fps`, `received`, `detected`, `dropped`.
 - Never save the stream URL: it can contain a key or passphrase.
 - A detection chunk has exactly the columns in `detect.DET_COLUMNS` and covers about 30 seconds.
+
+## Check this plan first
+
+Do this before changing any code, and write the result here.
+
+- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [ ] The files and functions named in this plan exist and work as described in "Background".
+- [ ] No other agent is changing the same files.
+- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+
+You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
+definition or an acceptance check would have to change.
+
+- Checked on / at commit:
+- Corrections made to this plan:
 
 ## Steps
 
@@ -104,6 +118,7 @@ Fill this in **while** working, not afterwards.
 - What was built:
 - Differences from the plan, and why:
 - Real results of the acceptance checks:
+- Review:
 - Decisions added to docs/decisions.md:
 - Mistakes added to docs/mistakes.md:
 - INDEX.md updated:
