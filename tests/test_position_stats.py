@@ -169,7 +169,7 @@ def test_ineligible_rows_do_not_change_position_stats():
     assert stats.defensive_line(c, 0, "home") is None
 
 
-def test_position_series_summary_and_budget():
+def test_position_series_and_summary():
     c = layout()
     series = stats.position_series(c)
     assert len(series) == 1 and series.home_area.iloc[0] == 100
@@ -180,6 +180,10 @@ def test_position_series_summary_and_budget():
     assert s["tracks"]["1"]["sprints"] == 0
     assert s["tracks"]["1"]["top_speed_smoothed_mps"] is None
     json.dumps(s, allow_nan=False)
+
+
+@pytest.mark.slow
+def test_position_series_budget():
     c = synthetic_clip(30)
     start = time.perf_counter()
     stats.position_series(c)

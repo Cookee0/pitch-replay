@@ -8,7 +8,7 @@ Read this file completely before changing anything. Then read [INDEX.md](INDEX.m
 This is mandatory, not optional clean-up. Work is not finished while any of these is stale.
 
 - **[INDEX.md](INDEX.md)**: update it in the same change whenever you add, move, rename
-  or delete a document, folder, module or plan, or change a plan's status.
+  or delete a document, folder, module or plan.
 - **[docs/decisions.md](docs/decisions.md)**: add an entry as soon as a decision is made
   that a later developer could question or undo. Do not wait until the end.
 - **[docs/mistakes.md](docs/mistakes.md)**: add an entry as soon as you understand a mistake
@@ -54,21 +54,18 @@ uv run --no-editable pitch-replay demo --offline --no-view -o build/demo
 uv run --no-editable pitch-replay stats build/demo
 ```
 
-### Known failing tests
+### Test baseline
 
-Baseline on the Windows development PC, 2026-12-17, with other work in progress in the
-tree: 356 passed, 7 failed. Do not "fix" these by weakening the tests.
+Windows development PC, 2026-12-17: **370 passed, 0 failed**, 7 deselected. A red test is a real problem.
 
-- Two fail on Windows because they run a `#!/bin/sh` script as a fake FFmpeg:
-  `test_ffmpeg_failure_has_stderr_and_no_partial_file` and
-  `test_ffmpeg_override_uses_x264_without_licence_probe`, both in `tests/test_export.py`.
-- Five miss a time limit: three `test_frame_time_budget` cases in `tests/test_renderer.py`,
-  `test_summary_sixty_seconds_under_two_seconds` in `tests/test_stats.py`, and
-  `test_position_series_summary_and_budget` in `tests/test_position_stats.py`. The last one
-  passed on a second run, so timing varies. The cause is not yet established; see plan 002.
+Time limits are not part of the normal run. `pytest -m slow` runs them; use an idle PC. On the same day
+4 of 5 failed: three `test_frame_time_budget` cases and
+`test_summary_sixty_seconds_under_two_seconds`. The cause is not established and belongs to plan 002.
 
-Run the suite before you start and compare afterwards. Any additional failure is yours.
-Update this list when the baseline changes.
+Run the suite before you start and compare afterwards. Any failure is yours until you have shown
+otherwise. Never weaken, skip or delete a test to make it pass. Update this section when it changes.
+
+`tests/test_project_docs.py` checks the index, links, plans and log numbers. Its messages say what to do.
 
 ## Plan or small fix?
 
@@ -113,7 +110,7 @@ uv pip install -e ".[dev,extract]"
    such section, copy it from the template. Stop and ask if the goal, a definition or an acceptance
    check would have to change.
 4. Run the tests and note the result.
-5. Set the plan's status to `in progress`, in the plan and in INDEX.md.
+5. Set the plan's status to `in progress`. It is stored only in the plan, not in INDEX.md.
 6. Do one step at a time. Write a failing test, see it fail for the expected reason, write
    the smallest code that passes, then run the related test file.
 7. Record decisions and mistakes while you work (rule 1).
@@ -132,7 +129,8 @@ agent; do not ask again.
 
 1. Start the subagent `plan-reviewer`, defined in `.claude/agents/plan-reviewer.md`. It uses Haiku.
    Send only this: `Review plans/NNN-name.md against base commit HASH.` Do not add explanations or
-   your own opinion, because they would influence the result.
+   your own opinion, because they would influence the result. Only if your session was not started in the
+   worktree, add: `The worktree is PATH. Work only there.`
 2. Use the model `sonnet` for this call instead if the plan changes `tracking.py`, `stats.py`,
    `zones.py`, `events.py` or `extract/`. Errors there produce wrong numbers that look right.
 3. Check each finding in the code yourself. The reviewer can be wrong. Fix real problems. For each

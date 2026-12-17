@@ -1,6 +1,6 @@
 # 014: Reliable tests and automatic checks
 
-- Status: not started
+- Status: in progress; waiting for the review and the first run on GitHub
 - Depends on: none. Finish it before starting further feature plans.
 - Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
   [mistakes](../docs/mistakes.md).
@@ -46,16 +46,16 @@ the index or of a finished plan make a test fail instead of relying on an agent'
 
 Do this before changing any code, and write the result here.
 
-- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
-- [ ] The files and functions named in this plan exist and work as described in "Background".
-- [ ] No other agent is changing the same files.
-- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+- [x] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [x] The files and functions named in this plan exist and work as described in "Background".
+- [x] No other agent is changing the same files.
+- [x] The steps still lead to the goal, and every acceptance check can be carried out.
 
 You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
 definition or an acceptance check would have to change.
 
-- Checked on / at commit:
-- Corrections made to this plan:
+- Checked on / at commit: 2026-12-17, 41c14da
+- Corrections made to this plan: none before the start
 
 ## Steps
 
@@ -68,7 +68,7 @@ definition or an acceptance check would have to change.
    runs by default, and document `pytest -m slow`.
 3. Write `tools/plans.py`, standard library only. It prints number, title, status and dependencies of
    every plan. An invalid status, name or duplicate number gives an error and exit code 1.
-4. Remove the status column from the table in `INDEX.md` and point to `python tools/plans.py`. Remove
+4. Remove the status and dependency columns from `INDEX.md` and point to `python tools/plans.py`. Remove
    "in INDEX.md" from the status rules in `AGENTS.md`. Status then exists only in the plan.
 5. Write `tests/test_project_docs.py`, with a message in each test that says what to do:
    - every file in `plans/`, every document in `docs/` and every module in `src/` is in `INDEX.md`;
@@ -85,11 +85,11 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [ ] `.\.venv\Scripts\python.exe -m pytest -q` on Windows: no failures. Write the numbers here.
-- [ ] `.\.venv\Scripts\python.exe -m pytest -q -m slow` runs exactly the time checks. Write the numbers here;
+- [x] `.\.venv\Scripts\python.exe -m pytest -q` on Windows: no failures. Write the numbers here.
+- [x] `.\.venv\Scripts\python.exe -m pytest -q -m slow` runs exactly the time checks. Write the numbers here;
       failures are allowed and belong to plan 002.
-- [ ] `python tools/plans.py` lists all plans.
-- [ ] Removing one plan from `INDEX.md` makes a test fail with a helpful message.
+- [x] `python tools/plans.py` lists all plans.
+- [x] Removing one plan from `INDEX.md` makes a test fail with a helpful message.
 - [ ] If CI was approved: the first run on GitHub is green.
 
 ## Stop and ask the user if
@@ -101,12 +101,26 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished:
-- What was built:
-- Differences from the plan, and why:
+- Started / finished: 2026-12-17 / open until the first run on GitHub
+- What was built: `tools/plans.py`, `tests/test_project_docs.py`, `.github/workflows/tests.yml`, a fake
+  FFmpeg that runs on Windows, opt-in time limits, and an index without status and dependencies.
+- Differences from the plan, and why: the index lost its dependency column too, because it duplicated the
+  plans in the same way. Step 6: the user approved CI on
+  2026-12-17 with "I wanted you to do all your recommendations"; CI was one of them. The Linux job also
+  installs graphics libraries, because skia needs them. The branch contains the reset of plan 001 as a
+  separate commit (d3ba690), which the user had requested ("reset the plan"). `AGENTS.md` also says how to
+  name the worktree to the reviewer, because the first review was started from the main folder.
 - Real results of the acceptance checks:
-- Review:
-- Decisions added to docs/decisions.md:
-- Mistakes added to docs/mistakes.md:
-- INDEX.md updated:
-- Left open:
+  - Normal run in this worktree's own `.venv`: 370 passed, 0 failed, 7 deselected.
+  - `-m slow`: 4 failed, 1 passed, 372 deselected. The PC was not idle.
+  - `tools/plans.py` lists 15 plans, exit code 0.
+  - Each document check was broken once on purpose and failed with its message.
+  - A new environment with `.[dev]` only, as on GitHub: 225 passed, 6 deselected on Windows.
+  - GitHub: not run yet, because nothing was pushed.
+- Review: round 1, Haiku, CHANGES NEEDED. Fixed: the checks were repeated in the worktree's own
+  environment, the plan 001 reset is recorded, and the encoding in `fake_ffmpeg` was added. Rejected:
+  nothing. Ruff is outside this plan and belongs to plan 016. Round 2: pending
+- Decisions added to docs/decisions.md: D-010, D-011
+- Mistakes added to docs/mistakes.md: M-008; M-005 is fixed
+- INDEX.md updated: yes
+- Left open: the four time limits (plan 002)

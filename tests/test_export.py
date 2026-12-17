@@ -1,5 +1,7 @@
 from pathlib import Path
 import os
+import sys
+import textwrap
 import tomllib
 
 import imageio_ffmpeg
@@ -14,6 +16,20 @@ from test_tracking import meta, rows
 
 def opts(**kwargs):
     return RenderOptions(width=320, height=180, **kwargs)
+
+
+def fake_ffmpeg(folder, code):
+    """An executable running Python code; Windows cannot start #!/bin/sh scripts."""
+    script = folder / "fake_ffmpeg.py"
+    script.write_text(textwrap.dedent(code), encoding="utf-8")
+    if os.name == "nt":
+        starter = folder / "fake-ffmpeg.cmd"
+        starter.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
+    else:
+        starter = folder / "fake-ffmpeg"
+        starter.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8")
+        starter.chmod(0o755)
+    return starter
 
 
 def test_writes_expected_frame_count(tmp_path):
@@ -58,11 +74,19 @@ def test_progress_called(tmp_path):
 
 
 def test_ffmpeg_failure_has_stderr_and_no_partial_file(tmp_path, monkeypatch):
-    executable = tmp_path / "fake-ffmpeg"
-    executable.write_text(
-        '#!/bin/sh\ncase "$1" in -L) echo "GNU Lesser General Public License"; exit 0;; -encoders) echo "libopenh264"; exit 0;; esac\necho "encoder exploded" >&2\nexit 1\n'
+    executable = fake_ffmpeg(
+        tmp_path,
+        """
+        import sys
+        if sys.argv[1] == "-L":
+            print("GNU Lesser General Public License")
+        elif sys.argv[1] == "-encoders":
+            print("libopenh264")
+        else:
+            print("encoder exploded", file=sys.stderr)
+            sys.exit(1)
+        """,
     )
-    executable.chmod(0o755)
     monkeypatch.setenv("IMAGEIO_FFMPEG_EXE", str(executable))
     out = tmp_path / "out.mp4"
     with pytest.raises(RuntimeError, match="encoder exploded"):
@@ -84,16 +108,19 @@ def test_stock_wheel_dependency_and_no_build_script():
 
 def test_ffmpeg_override_uses_x264_without_licence_probe(tmp_path, monkeypatch):
     # An arbitrary executable is accepted: only encoding should be attempted.
-    executable = tmp_path / "ffmpeg-override"
     log = tmp_path / "args"
-    executable.write_text(
-        '#!/bin/sh\nprintf "%s\\n" "$@" > "' + str(log) + '"\ncat > /dev/null\n'
+    executable = fake_ffmpeg(
+        tmp_path,
+        f"""
+        import pathlib, sys
+        pathlib.Path({str(log)!r}).write_text("\\n".join(sys.argv[1:]), encoding="utf-8")
+        sys.stdin.buffer.read()
+        """,
     )
-    executable.chmod(0o755)
     monkeypatch.setenv("IMAGEIO_FFMPEG_EXE", str(executable))
     before = dict(os.environ)
     render_video(synthetic_clip(0.08), tmp_path / "out.mp4", opts())
-    args = log.read_text().splitlines()
+    args = log.read_text(encoding="utf-8").splitlines()
     for flag, value in [
         ("-c:v", "libx264"),
         ("-crf", "16"),

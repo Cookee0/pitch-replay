@@ -51,10 +51,11 @@ set its status to `fixed`.
 
 ## M-005: Some tests fail on Windows for reasons unrelated to the change
 - Date: 2026-12-17
-- Status: open
+- Status: fixed in plan 014
 - What happened: Two FFmpeg tests fail on every run on Windows.
 - Cause: They execute a `#!/bin/sh` script directly, which Windows cannot do.
-- Rule: Compare with the baseline in AGENTS.md before assuming that you broke something.
+- Rule: Write fake programs in Python with a small starter, as `fake_ffmpeg` in `tests/test_export.py`
+  does. Never accept tests that are always red.
 
 ## M-006: Hue alone cannot separate kits from grass
 - Date: 2026-12-17
@@ -71,3 +72,11 @@ set its status to `fixed`.
 - What happened: `import rfdetr` failed with "module 'torch.jit' has no attribute 'script'".
 - Cause: rfdetr 1.7.1 uses a function that torch 2.16 removed.
 - Rule: Run a real detection after changing torch or rfdetr. The normal tests do not load the model.
+
+## M-008: Approved improvements were only written into a plan
+- Date: 2026-12-17
+- Status: fixed in plan 014
+- What happened: The user approved several improvements to the development setup. The agent carried out
+  some and moved the others into plan 014, so the index still had to be updated with every status.
+- Cause: "Written as a plan" was treated as if it were done.
+- Rule: When the user approves something, do it. If you only plan it, say so clearly and ask.

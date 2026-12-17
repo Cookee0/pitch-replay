@@ -8,9 +8,10 @@ uv pip install -e ".[dev,extract]"
 SDL_VIDEODRIVER=dummy uv run --extra extract pytest -q
 uv run --extra extract pytest -q -m models
 uv run pytest -q -m network
+uv run pytest -q -m slow
 ```
 
-Models and network tests are opt-in; ordinary tests need no weights, footage,
+Models, network and time-limit (`slow`) tests are opt-in; ordinary tests need no weights, footage,
 network or GPU. Model tests use CPU. For the viewer-only environment install
 `.[dev]`; extraction tests are not collected when OpenCV is absent. The base
 package and original viewer commands must stay independent of extraction

@@ -3,7 +3,7 @@
 The map of this repository for AI agents and new developers.
 
 > **This file must always be up to date.** Update it in the same change whenever you add,
-> move, rename or delete a document, folder, module or plan, or change a plan's status.
+> move, rename or delete a document, folder, module or plan. A plan's status does not belong here.
 
 ## Read first, in this order
 
@@ -26,26 +26,25 @@ The map of this repository for AI agents and new developers.
 
 ## Plans
 
-Status values: `not started`, `in progress`, `blocked`, `done`. Numbers have three digits and
-are never reused. New plans start from [plans/000-template.md](plans/000-template.md).
+Status and dependencies are stored **only in the plans**. List them with `python tools/plans.py`.
+Numbers have three digits and are never reused. New plans start from
+[plans/000-template.md](plans/000-template.md). Change this list only when a plan is added or renamed.
 
-| Plan | Status | Depends on |
-| --- | --- | --- |
-| [001 Live session safety](plans/001-live-session-safety.md) | not started | none |
-| [002 Full-match performance](plans/002-full-match-performance.md) | not started | 001, 011 |
-| [003 Match periods](plans/003-match-periods.md) | not started | team colour work finished |
-| [004 Saved analyses](plans/004-saved-analyses.md) | not started | none |
-| [005 Zones and attack lanes](plans/005-zones-and-attack-lanes.md) | not started | 003, 004 |
-| [006 Possession and passes](plans/006-possession-and-passes.md) | not started | 003, 004, 005 |
-| [007 Forward runs and transitions](plans/007-forward-runs.md) | not started | 006 |
-| [008 Event tagging](plans/008-event-tagging.md) | not started | 004 |
-| [009 Stats display](plans/009-stats-display.md) | not started | 005, 006, 007, 008 |
-| [010 Event model research](plans/010-event-model-research.md) | not started | none |
-| [011 Faster detection](plans/011-faster-detection.md) | not started | none |
-| [012 Automatic pitch calibration](plans/012-automatic-pitch-calibration.md) | not started | none |
-| [013 Ultralytics fallback](plans/013-ultralytics-fallback.md) | blocked | 012 fails its gate, and the user confirms |
-| [014 Reliable tests and checks](plans/014-reliable-checks.md) | not started | none; do this first |
-| [015 Reference set](plans/015-reference-set.md) | not started | 014 |
+- [001 Live session safety](plans/001-live-session-safety.md)
+- [002 Full-match performance](plans/002-full-match-performance.md)
+- [003 Match periods](plans/003-match-periods.md)
+- [004 Saved analyses](plans/004-saved-analyses.md)
+- [005 Zones and attack lanes](plans/005-zones-and-attack-lanes.md)
+- [006 Possession and passes](plans/006-possession-and-passes.md)
+- [007 Forward runs and transitions](plans/007-forward-runs.md)
+- [008 Event tagging](plans/008-event-tagging.md)
+- [009 Stats display](plans/009-stats-display.md)
+- [010 Event model research](plans/010-event-model-research.md)
+- [011 Faster detection](plans/011-faster-detection.md)
+- [012 Automatic pitch calibration](plans/012-automatic-pitch-calibration.md)
+- [013 Ultralytics fallback](plans/013-ultralytics-fallback.md)
+- [014 Reliable tests and checks](plans/014-reliable-checks.md)
+- [015 Reference set](plans/015-reference-set.md)
 
 ## Folders
 
@@ -54,6 +53,8 @@ are never reused. New plans start from [plans/000-template.md](plans/000-templat
 - `tests/`: tests for the base package. `tests/extract/`: tests for extraction.
 - `docs/`: documentation. `docs/images/`: README pictures.
 - `plans/`: numbered implementation plans.
+- `tools/`: helper scripts for development. `plans.py` lists all plans with status and dependencies.
+- `.github/workflows/`: `tests.yml` runs the base tests on GitHub for every push and pull request.
 - `.claude/agents/`: subagents for Claude Code. `plan-reviewer.md` reviews every finished plan.
 - `build/`: ignored local outputs and experiments. May be missing.
 - `demo-video/`: local demo footage. MP4 files are ignored; never commit footage.

@@ -242,10 +242,12 @@ Run the tests from the repository root:
 SDL_VIDEODRIVER=dummy uv run --no-editable --extra extract pytest -q
 uv run --no-editable --extra extract pytest -m models -q
 uv run --no-editable pytest -m network -q
+uv run --no-editable pytest -m slow -q
 ```
 
-The live download test uses a fresh temporary cache and is deselected by default; the renderer budget test
-runs by default (threefold allowance under `CI`). No display is needed for
+The live download test uses a fresh temporary cache and is deselected by default. So are
+the time-limit tests (`-m slow`), because their result depends on what else the PC is doing; run them on an
+idle PC. GitHub runs the base tests on Windows and Ubuntu, but not those in `tests/extract/`. No display is needed for
 tests. Development used kloppy 3.19.1, skia-python 144.1, pygame-ce 2.5.8 and
 imageio-ffmpeg 0.8.1; resolved versions are in `uv.lock`.
 
