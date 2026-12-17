@@ -142,3 +142,14 @@ set its status to `fixed`.
 - Cause: `if total else 0.0`.
 - Rule: Fix it where possession is next touched (plan 006): return `None` for an unknown share and let the HUD
   and the scoreboard show a dash. Until then, do not read `0.0` / `0.0` as "no possession".
+
+## M-015: A new worktree installs other package versions than the lock file
+- Date: 2026-12-17
+- Status: open
+- What happened: `uv pip install -e ".[dev,extract]"` in a new worktree installed rfdetr 1.13.2, while
+  `uv.lock` and the main folder have 1.7.1. The detector measurements of plan 011 were made with 1.7.1.
+- Cause: `uv pip install` resolves the version ranges in `pyproject.toml` (`rfdetr>=1.4,<2`) again and
+  ignores `uv.lock`.
+- Rule: When a plan depends on measured speed or model output, compare `uv pip list` of the worktree with
+  the main folder, and pin the differing package (`uv pip install --python .\.venv\Scripts\python.exe
+  "rfdetr==1.7.1"`). Write the versions into the plan's results.

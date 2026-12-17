@@ -44,7 +44,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - [008 Event tagging](plans/open/008-event-tagging.md)
 - [009 Stats display](plans/open/009-stats-display.md)
 - [010 Event model research](plans/open/010-event-model-research.md)
-- [011 Faster detection](plans/open/011-faster-detection.md)
+- [011 Faster detection](plans/done/011-faster-detection.md)
 - [012 Automatic pitch calibration](plans/open/012-automatic-pitch-calibration.md)
 - [013 Ultralytics fallback](plans/open/013-ultralytics-fallback.md)
 - [014 Reliable tests and checks](plans/done/014-reliable-checks.md)
@@ -67,6 +67,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - `plans/`: `open/` has unfinished plans, `done/` finished ones, `000-template.md` is the template.
 - `tools/`: helper scripts for development. `plans.py` lists all plans with status and dependencies.
   `check.py` runs the same checks as GitHub; use it before every review.
+  `bench_detect.py` measures detector speed and checks that the results stay the same (plan 011).
 - `.github/workflows/`: `tests.yml` checks lint, formatting, plans, lock file and all tests on GitHub.
 - `.claude/agents/`: subagents for Claude Code. `plan-reviewer.md` reviews every finished plan.
 - `build/`: ignored local outputs and experiments. May be missing.
