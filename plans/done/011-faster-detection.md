@@ -151,7 +151,7 @@ Fill this in **while** working, not afterwards.
   only 1.7.1 was checked. Not changed, because a range change touches the lock file and dependencies need the
   user's approval; listed under "Left open". The reviewer also ran `-m models` once by mistake; I ran it myself
   before (1 passed on CPU), so its result is not used as extra evidence.
-- Decisions added to docs/decisions.md: D-022.
+- Decisions added to docs/decisions.md: D-023.
 - Mistakes added to docs/mistakes.md: M-012 (new worktree ignores the lock file's versions).
 - INDEX.md updated: yes, `tools/bench_detect.py` is listed.
 - Left open: The lower bound `rfdetr>=1.4` was not checked against the new arguments; consider `>=1.7`. Float16 quantises box edges to about 1 px at 1080p; running only the backbone in float16 and the

@@ -55,6 +55,8 @@ Sketch:
   it shows "since stream start" instead of a half.
 - **Behind**: the age defined in plan 020. Above 120 s it is shown in a warning colour. If `totals.json` was
   not updated for 120 s, show "analysis stopped".
+- While `home_confirmed` in `totals.json` is false, the team names carry the note "provisional". It is
+  true after `pick-bars` (plan 023) decided or after the user pressed **X**.
 - Before the teams are known: "learning team colours", and no numbers per team.
 - Keys: **K** sets the next mark (kick-off, half-time, second half, full time), **Backspace** removes the
   last one, **Left/Right** move it by 5 s, **X** swaps home and away, **F** full screen, **Esc** closes.

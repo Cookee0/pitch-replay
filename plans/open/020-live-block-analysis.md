@@ -1,7 +1,7 @@
 # 020: Live analysis in blocks
 
 - Status: not started
-- Depends on: 006, 017, 018, 019
+- Depends on: 006, 017, 018, 019. Plan 023 is optional; without `bars.json` home stays provisional (D-022).
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
 
@@ -26,6 +26,8 @@ are at most 60 seconds old. The process can be stopped and started again without
   `roles_from_kits`, plan 006 `ball_control`, `detect_passes` and `EventConfig`.
 - Tracks break at block edges. That is acceptable: tracks last 2.2 s in the median anyway (D-002), and plan
   006 does not count a change of track at the same spot as a pass.
+- If `<output>/live/bars.json` exists (plan 023), `orient_kits` (plan 019) is applied when the kits are
+  learned, and `state.json` stores `home_confirmed`. `totals.json` gets the key `home_confirmed`.
 - The recorder must not share a process with the analysis: both need the CPU, and the recorder must keep
   emptying FFmpeg's pipe.
 
