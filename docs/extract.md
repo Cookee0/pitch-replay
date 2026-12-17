@@ -127,6 +127,33 @@ mean x is taken per half, and the track is compared with the half where most of
 its frames lie; a track outside every half becomes `unknown` rather than a guess.
 Home is still the team on the left at the start, whatever `--home-attacks-first` says.
 
+**Fixed kits (plan 019).** `assign_roles` finds the kits again for every clip. Short pieces of one
+match need the same two teams every time, so `extract/teams.py` has the same steps as separate functions
+(nothing calls them from `extract` yet; plan 020 does):
+
+- `learn_kits(colours, positions, pitch_length, pitch_width, min_tracks=KIT_MIN_TRACKS) -> Kits | None`
+  uses the rules above and returns `None` without enough evidence: by default 30 coloured tracks
+  (`assign_roles` itself uses 6 for one clip). The function does not know blocks, so the caller must
+  feed it tracks from at least two blocks (plan 020 counts them). `Kits` holds the median Lab colour and
+  the spread of both kits, the number of tracks, and `home_confirmed`. Learn once, then keep the kits;
+  learning again silently would swap or mix totals.
+- `roles_from_kits(colours, positions, kits, home_side, ...)` gives roles from fixed kits, even for a
+  block with three players. A track joins the nearer kit; outliers, assistants and black officials follow
+  the rules above. A goalkeeper or odd-coloured player near a goal belongs to the team defending that
+  goal. `home_side` ("left" or "right", the goal home defends) says which; with `None` that track is
+  `unknown`, not a guess.
+- Home is provisional: the team further left in the first second of the data, `home_confirmed=False`.
+  `orient_kits(kits, left_bar, right_bar)` takes the two scoreboard bar colours (Lab) and makes the kit
+  closest to the left bar "home" with `home_confirmed=True`. It changes nothing when the two kits are
+  similar (the distance sums differ by less than a factor 0.6) or a bar is more than ΔE 40 from its kit.
+  Call it only when the user has not decided: it does not check `home_confirmed`. `swap(kits)` is the
+  user's decision. `Kits.to_dict()` and `Kits.from_dict()` convert to and from JSON; a dictionary without
+  `home_confirmed` means False.
+- Measured on one DAZN Bundesliga broadcast (`demo.mp4`, yellow against dark green): the bar of the home
+  team is ΔE 15 from its kit and the other 22; swapped pairs are 84 and 99 away. The factor 0.6 and the
+  limit ΔE 40 are not measured on any other broadcaster. The bar shows the club colour, so a club playing
+  in a third kit can fail the test and stay provisional.
+
 Tracks are dropped if their median lies more than 0.5 m outside either pair of
 pitch lines, or if most observations are outside the pitch. Whole-track rejection uses all finite projections; a 2 m per-row margin is
 applied only afterward, so off-pitch evidence is not censored. Stitching joins

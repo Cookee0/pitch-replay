@@ -306,3 +306,32 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   Plan check 3 was relaxed from "unchanged" to "within 5%, same number of mapping gaps" for this reason.
 - Rejected: `compile=True` (no gain, and a fixed batch size). A lower resolution (loses the ball: 156 of 192
   frames at 512). Another detector, TensorRT or ONNX Runtime (new dependency, outside the plan).
+
+## D-025: Fixed kits are classified by the nearer kit; `assign_roles` keeps its own clusters
+- Date: 2026-12-17
+- Status: active
+- Plan: 019
+- Decision: `Kits` stores the median Lab colour and the median spread of both kits. `roles_from_kits` puts a track
+  into the nearer kit and uses the stored spreads for outliers, assistants and black officials. `assign_roles`
+  still uses the KMeans clusters and centres of its own clip, but both share one function (`_classify`), so the
+  rules cannot drift apart. `learn_kits` takes `min_tracks` (default 30, the plan's "enough evidence"); the "from at least 2 blocks" part cannot be checked inside it and is the caller's task (plan 020).
+- Reason: A new block has no cluster labels, only the stored kits. Keeping the old path for `assign_roles` made
+  "identical roles before and after" provable: 400 random scenarios and the demo clip give identical results.
+- Consequence: On the demo clip, fixed kits give another role to 4 of 80 tracks (3.4% of the rows). All four are
+  assistant referees with flags on the touchline, which the normal extraction calls players (M-017).
+- Rejected: Storing the KMeans centres in `Kits` (the plan says medians, and medians resist officials). Rewriting
+  `assign_roles` on top of `roles_from_kits`: borderline tracks could change roles without any new evidence.
+
+## D-026: Keep `ORIENT_RATIO = 0.6` and `ORIENT_MAX_DELTA_E = 40` after measuring one broadcast
+- Date: 2026-12-17
+- Status: active
+- Plan: 019
+- Decision: The start values stay. On `demo.mp4` (DAZN, Dortmund in yellow against Augsburg in dark green, seven
+  frames) the sum of distances for the right order is 37 and for the wrong order 183, a ratio of 0.20. The bars are
+  ΔE 15 and 22 from their kits. The values were chosen with a wide margin on both sides, not tuned to fit.
+- Reason: One broadcast cannot support a tighter value. The kits here are very different, so the data says nothing
+  about how similar two kits may be before the answer is wrong.
+- Consequence: The plan could be finished, but the values are confirmed on one match and one broadcaster only. A
+  club playing in a third kit can fail the ΔE test; the label then stays provisional, which is the safe result.
+- Rejected: Tightening to the measured numbers, which would fail on the next broadcaster. Inventing a second
+  measurement from the same video.

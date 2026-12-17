@@ -153,3 +153,28 @@ set its status to `fixed`.
 - Rule: When a plan depends on measured speed or model output, compare `uv pip list` of the worktree with
   the main folder, and pin the differing package (`uv pip install --python .\.venv\Scripts\python.exe
   "rfdetr==1.7.1"`). Write the versions into the plan's results.
+
+## M-016: Two `extract` runs from different virtual environments are not comparable
+- Date: 2026-12-17
+- Status: open
+- What happened: To check "identical roles before and after", `extract` ran once with the main folder's `.venv` and
+  once with the worktree's. The results differed (74 and 58 people tracks, 675 and 705 usable frames), although the
+  change could not have caused it.
+- Cause: not fully established. Both runs wrote a new detection cache file instead of reusing the copied one, so the
+  detections were made again, and they differed. The two environments are likely to hold other package versions
+  (see M-015); this was not checked.
+- Rule: To compare two versions of a stage, run both from the same environment and the same copy of `.cache`, and
+  change only the file under test. Check that the stage before it printed a cache hit. Here the second pair of runs
+  gave identical `frames.parquet` files.
+
+## M-017: The normal role assignment calls assistant referees players
+- Date: 2026-12-17
+- Status: open
+- What happened: On the demo clip `assign_roles` labels 4 of 80 tracks as `home` or `away` although they are
+  assistant referees with a flag on the touchline (checked in the footage). Fixed kits (plan 019) label them
+  `referee`. Their colours are dark (L 22 to 37), 28 away from the dark green kit.
+- Cause: not established. The assistant rule needs a distance above 2.5 times the kit spread from both kits. With
+  clusters from the whole clip the dark green centre and spread differ from the stored medians, so the test fails
+  there and passes with the stored values.
+- Rule: Do not use the roles of a normal extraction as a reference for officials. Plan 019 does not change
+  `assign_roles` ("not included"); a later plan must check it on several clips before it does.
