@@ -37,9 +37,9 @@ direction-dependent statistics stay correct after the teams change ends.
 ```python
 @dataclass(frozen=True)
 class Period:
-    name: str                 # "first_half", "second_half", "extra_first", "extra_second"
-    start_frame: int          # inclusive
-    end_frame: int            # inclusive
+    name: str  # "first_half", "second_half", "extra_first", "extra_second"
+    start_frame: int  # inclusive
+    end_frame: int  # inclusive
     home_attacks: str | None  # "left", "right" or None
 ```
 

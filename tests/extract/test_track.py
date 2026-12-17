@@ -1,10 +1,11 @@
 import numpy as np
 import pandas as pd
-from pitch_replay.extract.detect import FakeDetector, DET_COLUMNS
+from synthetic_broadcast import make_broadcast
+
+from pitch_replay.extract.detect import DET_COLUMNS, FakeDetector
 from pitch_replay.extract.track import track_people
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Segment
-from synthetic_broadcast import make_broadcast
 
 
 def test_tracking_keeps_ids_on_synthetic(tmp_path):

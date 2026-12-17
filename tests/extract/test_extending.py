@@ -1,8 +1,10 @@
-from pathlib import Path
 import re
+from pathlib import Path
+
 import numpy as np
-from pitch_replay.synthetic import synthetic_clip
+
 from pitch_replay.renderer import RenderOptions
+from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Segment
 
 

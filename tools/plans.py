@@ -3,10 +3,10 @@
 Usage: python tools/plans.py
 """
 
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 
 STATUSES = ("not started", "in progress", "blocked", "done")
 PLANS = Path(__file__).resolve().parents[1] / "plans"
@@ -34,11 +34,15 @@ def read_plans(folder: Path = PLANS) -> tuple[list[Plan], list[str]]:
     for path in sorted(folder.glob("*.md")):
         name = re.fullmatch(r"(\d{3})(?:-[a-z0-9]+)+\.md", path.name)
         if not name:
-            problems.append(f"{path.name}: name must look like 001-short-description.md")
+            problems.append(
+                f"{path.name}: name must look like 001-short-description.md"
+            )
             continue
         number = name[1]
         if number in seen:
-            problems.append(f"{path.name}: number {number} is already used by {seen[number]}")
+            problems.append(
+                f"{path.name}: number {number} is already used by {seen[number]}"
+            )
         seen.setdefault(number, path.name)
         if number == "000":
             continue
@@ -56,7 +60,13 @@ def read_plans(folder: Path = PLANS) -> tuple[list[Plan], list[str]]:
         if depends_on is None:
             problems.append(f"{path.name}: the line '- Depends on:' is missing")
         plans.append(
-            Plan(path, number, title[1].strip() if title else "?", status, depends_on or "?")
+            Plan(
+                path,
+                number,
+                title[1].strip() if title else "?",
+                status,
+                depends_on or "?",
+            )
         )
     return plans, problems
 
@@ -64,7 +74,9 @@ def read_plans(folder: Path = PLANS) -> tuple[list[Plan], list[str]]:
 def main() -> int:
     plans, problems = read_plans()
     for plan in plans:
-        print(f"{plan.number}  {plan.status:<12} {plan.title}  (depends on: {plan.depends_on})")
+        print(
+            f"{plan.number}  {plan.status:<12} {plan.title}  (depends on: {plan.depends_on})"
+        )
     for problem in problems:
         print(f"ERROR {problem}", file=sys.stderr)
     return 1 if problems else 0

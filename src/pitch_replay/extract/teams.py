@@ -4,10 +4,10 @@ import cv2
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
+
 from ..tracking import DEFAULT_TEAM_COLOURS
 from .calibration import grass_mask
 from .video import VideoReader
-
 
 TURF_DELTA_E = 18.0
 # Officials in black: dark, nearly colourless, and not close to either kit.
@@ -143,9 +143,9 @@ def assign_roles(
     outlier = pd.Series((distances > threshold[None, :]).all(axis=1), index=c.track_id)
     # Assistants stand on the touchline, so weaker colour evidence is enough there.
     touchline = med.y.abs().reindex(c.track_id) >= pitch_width / 2 - TOUCHLINE_M
-    assistant = touchline & (
-        distances > np.maximum(15.0, 2.5 * spread)[None, :]
-    ).all(axis=1)
+    assistant = touchline & (distances > np.maximum(15.0, 2.5 * spread)[None, :]).all(
+        axis=1
+    )
     # Medians: the officials themselves pull the mean of a dark kit towards black.
     kits = np.array([np.median(features[km.labels_ == i], axis=0) for i in range(2)])
     black = pd.Series(

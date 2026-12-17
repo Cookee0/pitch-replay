@@ -1,10 +1,10 @@
 """The versioned on-disk contract between tracking producers and consumers."""
 
-from dataclasses import asdict, dataclass, field
 import json
 import math
 import os
 import re
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np

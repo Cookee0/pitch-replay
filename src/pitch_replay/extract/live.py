@@ -6,16 +6,18 @@ decoding, FFmpeg also copies the undecoded stream to a file, so the finished
 session can be run through the normal extraction pipeline.
 """
 
-from collections import deque
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import subprocess
 import threading
 import time
+from collections import deque
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+
 from .detect import DET_COLUMNS
 
 
@@ -194,6 +196,7 @@ def run_live(
     (or after ``max_seconds`` / Ctrl+C), on the recorded copy.
     """
     import imageio_ffmpeg
+
     from .detect import RFDetrDetector
     from .pipeline import run_extract
 

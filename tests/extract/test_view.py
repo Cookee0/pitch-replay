@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
-from pitch_replay.extract.homography import project
 from test_pipeline import setup  # noqa: F401  (pytest fixture)
+
+from pitch_replay.extract.homography import project
 
 
 def contains(polygon, points):
@@ -40,7 +41,7 @@ def test_broadcast_view_grid_and_horizon(P):
     np.testing.assert_allclose(visible_polygon(-H, 1280, 720, 105, 68), polygon)
 
 
-def test_pipeline_publishes_and_caches_view(setup):
+def test_pipeline_publishes_and_caches_view(setup):  # noqa: F811
     from pitch_replay.extract.pipeline import run_extract
     from pitch_replay.tracking import load_clip
 

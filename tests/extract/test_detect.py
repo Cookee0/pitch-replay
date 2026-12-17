@@ -1,14 +1,16 @@
 import builtins
+
 import numpy as np
 import pandas as pd
 import pytest
+
+from pitch_replay.extract import ExtractNotInstalled
 from pitch_replay.extract.detect import (
     DET_COLUMNS,
     FakeDetector,
     RFDetrDetector,
     UltralyticsDetector,
 )
-from pitch_replay.extract import ExtractNotInstalled
 
 
 def test_fake_detector_columns():

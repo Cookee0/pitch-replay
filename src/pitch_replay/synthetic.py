@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from .tracking import DEFAULT_TEAM_COLOURS, Clip, FRAME_COLUMNS, MatchMeta, TeamMeta
+from .tracking import DEFAULT_TEAM_COLOURS, FRAME_COLUMNS, Clip, MatchMeta, TeamMeta
 
 
 def synthetic_clip(seconds: float = 10.0, fps: float = 25.0, seed: int = 0) -> Clip:

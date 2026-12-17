@@ -1,9 +1,9 @@
 """Open tracking data enters the same Clip contract as any future extractor."""
 
-from hashlib import sha256
 import json
-from pathlib import Path
 import tempfile
+from hashlib import sha256
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,8 +11,8 @@ import pandas as pd
 from . import __version__
 from .tracking import (
     DEFAULT_TEAM_COLOURS,
-    Clip,
     FRAME_COLUMNS,
+    Clip,
     MatchMeta,
     TeamMeta,
     cache_dir,
@@ -23,7 +23,7 @@ from .tracking import (
 
 
 def clip_from_kloppy(dataset, start_s: float = 0.0, end_s: float | None = None) -> Clip:
-    from kloppy.domain import Ground, Unit, Provider, VerticalOrientation
+    from kloppy.domain import Ground, Provider, Unit, VerticalOrientation
 
     frame_range(None, 1, start_s, end_s)
     metadata = dataset.metadata

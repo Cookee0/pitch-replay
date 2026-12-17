@@ -1,17 +1,16 @@
 """Raw RGB pipe to an FFmpeg executable from imageio-ffmpeg; publish output atomically."""
 
+import os
+import subprocess
+import tempfile
 from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import replace
-
-import numpy as np
-import pandas as pd
-import os
 from pathlib import Path
-import subprocess
-import tempfile
 
 import imageio_ffmpeg
+import numpy as np
+import pandas as pd
 
 from .renderer import Renderer, RenderOptions
 from .tracking import Clip, frame_range
@@ -107,9 +106,10 @@ def render_video(
             from .extract import require_extract
 
             require_extract()
-            from .extract.video import VideoReader
-            from .extract.annotate import annotate_frame
             import cv2
+
+            from .extract.annotate import annotate_frame
+            from .extract.video import VideoReader
 
             reader = resources.enter_context(
                 VideoReader(Path(source_path), clip.meta.video_start_s)

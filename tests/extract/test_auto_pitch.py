@@ -1,15 +1,17 @@
 import builtins
 from types import SimpleNamespace
+
 import numpy as np
 import pytest
-from pitch_replay.extract.auto_pitch import KeypointModelMapper, DEFAULT_KEYPOINT_NAMES
+from synthetic_broadcast import make_broadcast
+
 from pitch_replay.extract import ExtractNotInstalled
+from pitch_replay.extract.auto_pitch import DEFAULT_KEYPOINT_NAMES, KeypointModelMapper
+from pitch_replay.extract.homography import project, unproject
 from pitch_replay.extract.pitch_model import LANDMARKS
 from pitch_replay.extract.video import VideoReader
-from pitch_replay.tracking import Segment
-from synthetic_broadcast import make_broadcast
 from pitch_replay.synthetic import synthetic_clip
-from pitch_replay.extract.homography import project, unproject
+from pitch_replay.tracking import Segment
 
 
 def test_auto_pitch_missing_ultralytics_message(monkeypatch):

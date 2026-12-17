@@ -1,17 +1,17 @@
-from pathlib import Path
 import os
 import sys
 import textwrap
 import tomllib
+from pathlib import Path
 
 import imageio_ffmpeg
 import pytest
+from test_tracking import meta, rows
 
 from pitch_replay.export import render_video
 from pitch_replay.renderer import RenderOptions
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Clip
-from test_tracking import meta, rows
 
 
 def opts(**kwargs):

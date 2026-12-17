@@ -1,9 +1,9 @@
 """Keep the documents that agents rely on complete. Each message says what to do."""
 
 import importlib.util
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -51,7 +51,8 @@ def test_index_lists_every_plan_document_module_and_tool():
     missing += [
         p.relative_to(ROOT).as_posix()
         for p in code
-        if p.name != "__init__.py" and not re.search(rf"[`/]{re.escape(p.name)}`", index)
+        if p.name != "__init__.py"
+        and not re.search(rf"[`/]{re.escape(p.name)}`", index)
     ]
     assert not missing, f"Add these to INDEX.md with one sentence each: {missing}"
 
@@ -84,7 +85,9 @@ def test_finished_plans_have_outcomes_and_review():
     assert not unfinished, f"Fill in these lines before setting 'done': {unfinished}"
 
 
-@pytest.mark.parametrize("path,letter", [("docs/decisions.md", "D"), ("docs/mistakes.md", "M")])
+@pytest.mark.parametrize(
+    "path,letter", [("docs/decisions.md", "D"), ("docs/mistakes.md", "M")]
+)
 def test_log_numbers_are_unique(path, letter):
     repeated = duplicates(read(path), letter)
     assert not repeated, f"Renumber your own new entry in {path}: {repeated}"
@@ -94,10 +97,16 @@ def test_plan_reader_reports_each_kind_of_problem(tmp_path):
     good = "# 001: Title\n\n- Status: in progress; half\n- Depends on: 002,\n  003\n\n## Goal\n"
     (tmp_path / "001-good.md").write_text(good, encoding="utf-8")
     plans, problems = plans_tool.read_plans(tmp_path)
-    assert (plans[0].status, plans[0].depends_on, problems) == ("in progress", "002, 003", [])
+    assert (plans[0].status, plans[0].depends_on, problems) == (
+        "in progress",
+        "002, 003",
+        [],
+    )
     (tmp_path / "001-twice.md").write_text(good, encoding="utf-8")
     (tmp_path / "2-name.md").write_text(good, encoding="utf-8")
-    (tmp_path / "003-bad.md").write_text("# 003: T\n\n- Status: finished\n", encoding="utf-8")
+    (tmp_path / "003-bad.md").write_text(
+        "# 003: T\n\n- Status: finished\n", encoding="utf-8"
+    )
     text = " | ".join(plans_tool.read_plans(tmp_path)[1])
     assert "already used" in text and "must look like" in text
     assert "status 'finished'" in text and "Depends on" in text

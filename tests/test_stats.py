@@ -4,6 +4,7 @@ import time
 import numpy as np
 import pandas as pd
 import pytest
+from test_tracking import meta, rows
 
 from pitch_replay.stats import (
     heatmap,
@@ -16,7 +17,6 @@ from pitch_replay.stats import (
 )
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Clip, Segment
-from test_tracking import meta, rows
 
 
 def clip(data, n=10, segments=None):

@@ -2,8 +2,9 @@
 
 import pandas as pd
 import supervision as sv
-from .detect import DET_COLUMNS
+
 from ..tracking import Segment
+from .detect import DET_COLUMNS
 
 
 def _interpolate(tracked: pd.DataFrame, stride: int) -> pd.DataFrame:

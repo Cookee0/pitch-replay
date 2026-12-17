@@ -3,8 +3,9 @@
 import cv2
 import numpy as np
 import pandas as pd
-from ..colours import display_colours
+
 from .. import stats
+from ..colours import display_colours
 
 
 def annotate_frame(

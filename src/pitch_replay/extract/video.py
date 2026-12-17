@@ -1,10 +1,12 @@
 """Seekable, window-relative BGR video reader."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Iterator
+
 import cv2
 import numpy as np
+
 from ..tracking import frame_range
 
 

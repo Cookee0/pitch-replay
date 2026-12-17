@@ -1,14 +1,14 @@
 """One anti-aliased raster renderer shared by the window and MP4 exporter."""
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import numpy as np
 import skia
 
 from . import stats
+from .colours import control_tints, display_colours
 from .tracking import Clip
-from .colours import display_colours, control_tints
 
 
 @dataclass

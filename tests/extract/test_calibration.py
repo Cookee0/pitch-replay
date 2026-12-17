@@ -1,18 +1,19 @@
 import numpy as np
 import pytest
+from synthetic_broadcast import make_broadcast
+
 from pitch_replay.extract.calibration import (
     Calibration,
     Keyframe,
     KeyframeFlowMapper,
-    save_calibration,
     load_calibration,
+    save_calibration,
 )
 from pitch_replay.extract.homography import CalibrationError, project, unproject
 from pitch_replay.extract.pitch_model import LANDMARKS
 from pitch_replay.extract.video import VideoReader
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Segment
-from synthetic_broadcast import make_broadcast
 
 NAMES = [
     "left_corner_far",

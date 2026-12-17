@@ -1,13 +1,12 @@
-from pathlib import Path
-
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from pitch_replay.tracking import (
-    Clip,
     FRAME_COLUMNS,
+    Clip,
     MatchMeta,
     Segment,
     TeamMeta,
@@ -204,10 +203,11 @@ def test_shared_frame_range(start, end, expected):
 
 
 def test_shared_default_team_colours(monkeypatch):
-    from pitch_replay import tracking
-    from pitch_replay.synthetic import synthetic_clip
-    from pitch_replay.importers import clip_from_kloppy
     from test_importers import tiny_dataset
+
+    from pitch_replay import tracking
+    from pitch_replay.importers import clip_from_kloppy
+    from pitch_replay.synthetic import synthetic_clip
 
     monkeypatch.setitem(tracking.DEFAULT_TEAM_COLOURS, "home", "#112233")
     monkeypatch.setitem(tracking.DEFAULT_TEAM_COLOURS, "away", "#445566")

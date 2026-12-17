@@ -1,11 +1,13 @@
 import json
+
 import numpy as np
 import pandas as pd
 import pytest
-from pitch_replay.tracking import Clip, TrackingFormatError, load_clip, save_clip
-from pitch_replay import stats
-from test_tracking import meta, rows
 from test_stats import point
+from test_tracking import meta, rows
+
+from pitch_replay import stats
+from pitch_replay.tracking import Clip, TrackingFormatError, load_clip, save_clip
 
 RECT = [-52.5, -34, 52.5, -34, 52.5, 34, -52.5, 34]
 
@@ -98,9 +100,10 @@ def test_attack_directions_observed_usable_and_explicit():
     [("HOME_AWAY", "right"), ("AWAY_HOME", "left"), ("NOT_SET", None)],
 )
 def test_importer_orientation(orientation, expected):
-    from test_importers import tiny_dataset
-    from pitch_replay.importers import clip_from_kloppy
     from kloppy.domain import Orientation
+    from test_importers import tiny_dataset
+
+    from pitch_replay.importers import clip_from_kloppy
 
     dataset = tiny_dataset()
     dataset.metadata.orientation = getattr(Orientation, orientation)
@@ -109,6 +112,7 @@ def test_importer_orientation(orientation, expected):
 
 def test_importer_period_two_reverses_direction():
     from test_importers import tiny_dataset
+
     from pitch_replay.importers import clip_from_kloppy
 
     dataset = tiny_dataset()

@@ -1,16 +1,17 @@
 import cv2
 import numpy as np
 import pytest
+from synthetic_broadcast import make_broadcast
+from test_calibration import calibration
+
 from pitch_replay.export import render_video
-from pitch_replay.renderer import RenderOptions
-from pitch_replay.extract.pipeline import run_extract, ExtractConfig
-from pitch_replay.extract.detect import FakeDetector
 from pitch_replay.extract.calibration import KeyframeFlowMapper
+from pitch_replay.extract.detect import FakeDetector
+from pitch_replay.extract.pipeline import ExtractConfig, run_extract
 from pitch_replay.extract.video import VideoReader
+from pitch_replay.renderer import RenderOptions
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import load_clip
-from test_calibration import calibration
-from synthetic_broadcast import make_broadcast
 
 
 def test_side_by_side_dimensions_and_frame_count(tmp_path):
@@ -70,8 +71,8 @@ def test_side_by_side_source_window_offset(tmp_path):
 def test_side_by_side_defaults_to_3840_and_annotates_after_resize(
     tmp_path, monkeypatch
 ):
-    import pitch_replay.extract.annotate as ann
     import pitch_replay.export as exp
+    import pitch_replay.extract.annotate as ann
 
     p = tmp_path / "source.mp4"
     make_broadcast(synthetic_clip(0.2, 10), p, size=(320, 180))
@@ -92,10 +93,11 @@ def test_side_by_side_defaults_to_3840_and_annotates_after_resize(
 
 
 def test_side_by_side_uses_smoothed_speed_in_resized_source_pane(tmp_path, monkeypatch):
-    from pitch_replay.tracking import Clip, save_clip
     from test_stats import point
     from test_tracking import meta, rows
+
     import pitch_replay.extract.annotate as ann
+    from pitch_replay.tracking import Clip, save_clip
 
     c = Clip(meta(60), rows([point(f, f * 0.2, track=99) for f in range(60)]))
     p = tmp_path / "source.mp4"

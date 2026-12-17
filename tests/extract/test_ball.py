@@ -1,8 +1,9 @@
 import numpy as np
 import pandas as pd
+
 from pitch_replay.extract.ball import select_ball
-from pitch_replay.extract.detect import DET_COLUMNS
 from pitch_replay.extract.calibration import FrameMapping
+from pitch_replay.extract.detect import DET_COLUMNS
 
 
 def dets(points):

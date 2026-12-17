@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from itertools import combinations
+
 import cv2
 import numpy as np
 

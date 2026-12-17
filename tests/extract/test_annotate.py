@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+
 from pitch_replay.extract.annotate import annotate_frame
 
 
@@ -34,8 +35,9 @@ def test_annotate_handles_no_boxes():
 
 
 def test_string_label_modes_and_smoothed_speed():
-    import pandas as pd
     import numpy as np
+    import pandas as pd
+
     from pitch_replay.extract.annotate import annotate_frame
 
     image = np.zeros((360, 640, 3), dtype=np.uint8)
@@ -58,6 +60,7 @@ def test_string_label_modes_and_smoothed_speed():
 
 def test_annotation_speed_units_and_shared_threshold(monkeypatch):
     import cv2
+
     from pitch_replay import stats
 
     monkeypatch.setattr(stats, "SPRINT_THRESHOLD_MPS", 4.0, raising=False)

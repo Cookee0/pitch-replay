@@ -1,11 +1,13 @@
 """Replaceable detectors exchanging BGR input and plain detection tables."""
 
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Protocol
-from collections.abc import Iterable
+
 import cv2
 import numpy as np
 import pandas as pd
+
 from . import import_ultralytics
 from .device import select_device
 

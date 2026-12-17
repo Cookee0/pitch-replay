@@ -1,6 +1,6 @@
 import pytest
 
-from pitch_replay.playback import Playback, SPEEDS
+from pitch_replay.playback import SPEEDS, Playback
 
 
 def test_tick_advances_by_speed():

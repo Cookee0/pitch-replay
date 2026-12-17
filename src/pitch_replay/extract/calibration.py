@@ -1,15 +1,17 @@
 """Assisted calibration and bidirectional grass-feature camera propagation."""
 
-from dataclasses import dataclass, asdict
 import json
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
+
 import cv2
 import numpy as np
+
 from ..tracking import Segment
-from .video import VideoReader
 from .homography import CalibrationError, fit_homography, project
 from .pitch_model import landmarks
+from .video import VideoReader
 
 
 @dataclass
@@ -43,7 +45,7 @@ def save_calibration(c: Calibration, path: Path) -> None:
 
 def load_calibration(path: Path) -> Calibration:
     try:
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
         if data.pop("format_version") != 1:
             raise ValueError("unsupported format_version")
         data["keyframes"] = [

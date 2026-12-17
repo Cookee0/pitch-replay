@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+
 from ..tracking import Segment
 
 
@@ -64,7 +65,7 @@ def clean_tracks(
     # An odd centred window avoids a systematic half-frame displacement.
     if window % 2 == 0:
         window += 1
-    for sid, s in enumerate(segments):
+    for s in segments:
         if not s.usable:
             continue
         subset = pos.loc[pos.frame.between(s.start_frame, s.end_frame)]
