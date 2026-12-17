@@ -92,3 +92,13 @@ set its status to `fixed`.
 - Rule: In a worktree run `uv pip install --python .\.venv\Scripts\python.exe -e ".[dev,extract]"`, and check
   that the first line names the worktree. Check `import pitch_replay; print(pitch_replay.__file__)` in both
   folders. AGENTS.md shows the plain command; fix it when the plan 001 work is merged.
+
+## M-010: Test data used a detection class the detectors never produce
+- Date: 2026-12-17
+- Status: fixed in plan 001
+- What happened: `LiveStore` forced the column `cls` to integers, and its tests used `cls=0`. Real detectors
+  write names such as "person" and "ball", so the first real chunk would have failed on saving.
+- Cause: The column types were assumed from the column name. The detector code was read only after the
+  tests existed.
+- Rule: Before you write test data for a table, look at what the producer really writes. Use a row from
+  `FakeDetector` or `RFDetrDetector`, not a made-up value.

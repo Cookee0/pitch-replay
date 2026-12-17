@@ -162,5 +162,5 @@ def _chunk_number(path: Path) -> int:
 def _typed(detections: pd.DataFrame) -> pd.DataFrame:
     """Fix the column types, so an empty chunk reads back like a full one."""
     types = {c: "float64" for c in DET_COLUMNS}
-    types.update(frame="int64", cls="int64")
+    types.update(frame="int64", cls="object")  # cls is a name such as "person"
     return detections.astype(types).reset_index(drop=True)

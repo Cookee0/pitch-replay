@@ -201,20 +201,120 @@ class LiveSource:
 
 def _remux(recording: Path, target: Path, ffmpeg: str):
     """Stream copy into an mp4 so frame counts and seeking are exact."""
-    subprocess.run(
-        [
-            ffmpeg,
-            "-y",
-            "-loglevel",
-            "error",
-            "-i",
-            str(recording),
-            "-c",
-            "copy",
-            str(target),
-        ],
-        check=True,
-    )
+    from .pipeline import _replacing
+
+    with _replacing(target) as temporary:
+        subprocess.run(
+            [
+                ffmpeg,
+                "-y",
+                "-loglevel",
+                "error",
+                "-i",
+                str(recording),
+                "-c",
+                "copy",
+                "-f",
+                "mp4",
+                str(temporary),
+            ],
+            check=True,
+        )
+
+
+def _video_frames(path: Path) -> int:
+    from .video import VideoReader
+
+    with VideoReader(path) as reader:
+        return reader.info.n_frames
+
+
+class _NoDetector:
+    """Detections of a live session are already saved; running a detector is a bug."""
+
+    def detect(self, frames):
+        raise RuntimeError("live sessions are never detected a second time")
+
+
+def ensure_video(store: LiveStore, part: int, status=None) -> Path:
+    """The mp4 of a part, made from the recording if it is missing."""
+    import imageio_ffmpeg
+
+    video = store.part_dir(part) / "recording.mp4"
+    if video.is_file():
+        return video
+    recording = store.recording(part)
+    if not recording.is_file() or recording.stat().st_size == 0:
+        raise FileNotFoundError(f"Part {part} has no recording: {recording}")
+    if status:
+        status(f"part {part}: making {video.name}")
+    _remux(recording, video, imageio_ffmpeg.get_ffmpeg_exe())
+    return video
+
+
+def check_frame_count(
+    part: dict, video_frames: int, state: str, last_detected: int | None
+):
+    """Stop if the video and the stream disagree: boxes would sit on wrong frames.
+
+    A finished part must match the number of frames the stream delivered, give or
+    take one. A killed process never wrote the final number, so the video must at
+    least reach the last detected frame.
+    """
+    name = f"part {part['part']}"
+    if state == "recording":
+        needed = (last_detected + 1) if last_detected is not None else 0
+        needed = max(needed, part["received"])
+        if video_frames < needed - 1:
+            raise ValueError(
+                f"{name}: the video has {video_frames} frames, but detections or "
+                f"counts reach {needed}; the boxes would be drawn on wrong frames"
+            )
+    elif abs(video_frames - part["received"]) > 1:
+        raise ValueError(
+            f"{name}: the video has {video_frames} frames, but the stream delivered "
+            f"{part['received']}; the boxes would be drawn on wrong frames"
+        )
+
+
+def finish_live(out_dir: Path, config, status: Callable[[str], None] | None = None):
+    """Analyse every part of a saved session into ``part-NNN/clip``.
+
+    Works on a session in any state, also one whose process was killed. The saved
+    detections are used as they are; nothing is detected again. Parts never join:
+    they can differ in size and frame rate.
+    """
+    from copy import copy
+
+    from .pipeline import run_extract
+
+    store = LiveStore.open(Path(out_dir) / "live")
+    clips, failures = [], []
+    for info in store.parts:
+        part = info["part"]
+        try:
+            video = ensure_video(store, part, status)
+            detections = store.load_detections(part)
+            check_frame_count(
+                info,
+                _video_frames(video),
+                store.state,
+                int(detections.frame.max()) if len(detections) else None,
+            )
+            part_config = copy(config)
+            part_config.detections = detections
+            part_config.detector = _NoDetector()
+            part_config.detect_stride = store.detect_stride
+            if status:
+                status(f"part {part}: extracting")
+            clips.append(run_extract(video, store.part_dir(part) / "clip", part_config))
+        except Exception as exc:  # one broken part must not hide the others
+            failures.append(f"part {part}: {' '.join(str(exc).split())}")
+            if status:
+                status(failures[-1])
+    if failures:
+        raise RuntimeError("; ".join(failures))
+    return clips
 
 
 def run_live(
@@ -235,10 +335,7 @@ def run_live(
     Mapping, roles and clean-up run once the stream ends (or after
     ``max_seconds`` / Ctrl+C), on the recorded copy.
     """
-    import imageio_ffmpeg
-
     from .detect import RFDetrDetector
-    from .pipeline import run_extract
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -265,6 +362,7 @@ def run_live(
         store.update(source.stats)
 
     try:
+        store.part_dir(store.next_part).mkdir(parents=True, exist_ok=True)
         source = LiveSource(
             url, store.recording(store.next_part), stride, buffer=2 * batch
         )
@@ -315,13 +413,17 @@ def run_live(
     stats = source.stats
     if not stats.received:
         raise ValueError("The stream delivered no frames")
-    dets = store.load_detections(1)
-    video = store.part_dir(1) / "recording.mp4"
-    _remux(store.recording(1), video, imageio_ffmpeg.get_ffmpeg_exe())
     if status:
         status(
             f"stream ended: {stats.received} frames, {stats.detected} detected, "
-            f"{stats.dropped} dropped; extracting"
+            f"{stats.dropped} dropped"
         )
-    config.detections = dets
-    return run_extract(video, out_dir, config)
+    if config.mapper is None:
+        ensure_video(store, 1, status)
+        if status:
+            status(
+                f"saved in {session}. Analyse it with: pitch-replay live-finish "
+                f'"{out_dir}" --calibration FILE   (or --pitch-weights FILE)'
+            )
+        return None
+    return finish_live(out_dir, config, status)

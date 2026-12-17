@@ -8,7 +8,7 @@ from pitch_replay.extract.live import LiveStats
 from pitch_replay.extract.live_store import LiveStore
 
 
-def detections(frames, cls=0):
+def detections(frames, cls="person"):
     return pd.DataFrame(
         {
             "frame": list(frames),
@@ -26,7 +26,7 @@ def test_round_trip(tmp_path):
     store = LiveStore.create(tmp_path / "live", detect_stride=2)
     assert store.start_part(1280, 720, 30.0) == 1
     store.append(detections([0, 2, 4]))
-    store.append(detections([6, 8], cls=1))
+    store.append(detections([6, 8], cls="ball"))
     store.update(LiveStats(received=10, dropped=1, detected=5))
     store.finish("complete")
 
@@ -47,8 +47,8 @@ def test_round_trip(tmp_path):
     loaded = again.load_detections(1)
     assert list(loaded.columns) == DET_COLUMNS
     assert loaded.frame.tolist() == [0, 2, 4, 6, 8]
-    assert loaded.cls.tolist() == [0, 0, 0, 1, 1]
-    assert loaded.frame.dtype.kind == "i" and loaded.cls.dtype.kind == "i"
+    assert loaded.cls.tolist() == ["person"] * 3 + ["ball"] * 2
+    assert loaded.frame.dtype.kind == "i"
 
 
 def test_session_json_has_only_known_fields(tmp_path):

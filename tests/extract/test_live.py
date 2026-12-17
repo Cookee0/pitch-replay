@@ -1,14 +1,32 @@
 import json
+import subprocess
 from types import SimpleNamespace
+
+import imageio_ffmpeg
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from synthetic_broadcast import make_broadcast
+from test_calibration import calibration
+
 from pitch_replay.extract import live
+from pitch_replay.extract.calibration import KeyframeFlowMapper
 from pitch_replay.extract.detect import DET_COLUMNS
-from pitch_replay.extract.live import LiveStats, run_live, safe_url
+from pitch_replay.extract.live import (
+    LiveSource,
+    LiveStats,
+    check_frame_count,
+    ensure_video,
+    finish_live,
+    run_live,
+    safe_url,
+)
 from pitch_replay.extract.live_store import LiveStore
+from pitch_replay.extract.pipeline import ExtractConfig
+from pitch_replay.synthetic import synthetic_clip
+from pitch_replay.tracking import load_clip
 
 SECRET_URL = "srt://127.0.0.1:9000?passphrase=TOPSECRET123&streamid=KEY456"
 
@@ -45,7 +63,7 @@ class FakeDetector:
         call, self.calls = self.calls, self.calls + 1
         if call == self.fail_on:
             raise RuntimeError("detector crashed")
-        rows = [(f, 1.0, 2.0, 3.0, 4.0, 0.9, 0) for f, _ in frames]
+        rows = [(f, 1.0, 2.0, 3.0, 4.0, 0.9, "person") for f, _ in frames]
         return pd.DataFrame(rows, columns=DET_COLUMNS)
 
 
@@ -54,6 +72,8 @@ def use_source(monkeypatch, source):
 
     def factory(url, record_to=None, stride=1, buffer=8, open_timeout_s=60.0):
         created.append((url, record_to, stride))
+        if record_to is not None:
+            record_to.write_bytes(b"ts")  # what FFmpeg would write
         return source
 
     monkeypatch.setattr(live, "LiveSource", factory)
@@ -155,3 +175,167 @@ def test_a_stream_that_never_opens_leaves_a_failed_empty_session(tmp_path, monke
     use_source(monkeypatch, FakeSource(n_frames=2))
     with pytest.raises(RuntimeError):
         run_live("clip.mp4", tmp_path, config_for(FakeDetector(fail_on=1)))
+
+
+def fake_video(monkeypatch, frames):
+    """Replace FFmpeg: the 'remuxed' video is an empty file with a known frame count."""
+
+    def remux(recording, target, ffmpeg):
+        target.write_bytes(b"x")
+
+    monkeypatch.setattr(live, "_remux", remux)
+    monkeypatch.setattr(live, "_video_frames", lambda path: frames)
+
+
+def test_without_a_mapper_the_session_is_saved_and_the_next_command_printed(
+    tmp_path, monkeypatch
+):
+    use_source(monkeypatch, FakeSource(n_frames=6))
+    fake_video(monkeypatch, 6)
+    messages = []
+    result = run_live(
+        SECRET_URL, tmp_path, config_for(FakeDetector()), status=messages.append
+    )
+    assert result is None
+    assert (tmp_path / "live" / "part-001" / "recording.mp4").is_file()
+    assert LiveStore.open(tmp_path / "live").state == "complete"
+    text = "\n".join(messages)
+    assert "live-finish" in text and str(tmp_path) in text
+    assert "TOPSECRET123" not in text
+
+
+class Boom:
+    """A detector that must never run."""
+
+    calls = 0
+
+    def detect(self, frames):
+        Boom.calls += 1
+        raise AssertionError("live-finish must not detect again")
+
+
+def test_live_finish_on_an_unfinished_session_never_detects(tmp_path):
+    truth = synthetic_clip(6.1, 10)
+    video = tmp_path / "source.mp4"
+    homographies, boxes = make_broadcast(truth, video)
+    detections = pd.concat(
+        [
+            FakeDetector_boxes(boxes, f)
+            for f in range(truth.meta.n_frames)  # one chunk per frame
+        ]
+    )
+    store = LiveStore.create(tmp_path / "live", detect_stride=1)
+    part = store.start_part(960, 540, 10.0)
+    store.append(detections)  # state stays "recording": the process was killed
+    subprocess.run(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(),
+            "-loglevel", "error", "-y", "-i", str(video),
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-f", "mpegts",
+            str(store.recording(part)),
+        ],
+        check=True,
+    )  # fmt: skip
+    config = ExtractConfig(
+        detector=Boom(),
+        mapper=KeyframeFlowMapper(calibration(homographies, 10, [0, 30, 60])),
+    )
+
+    clips = finish_live(tmp_path, config)
+
+    assert Boom.calls == 0
+    assert len(clips) == 1
+    clip = load_clip(store.part_dir(part) / "clip")
+    assert sum(clip.usable(i) for i in range(61)) >= 0.9 * 61
+    assert LiveStore.open(tmp_path / "live").state == "recording"
+
+
+def FakeDetector_boxes(boxes, frame):
+    from pitch_replay.extract.detect import FakeDetector
+
+    return FakeDetector(boxes).detect([(frame, None)])
+
+
+PART = {"part": 2, "received": 100}
+
+
+def test_frame_count_may_differ_by_one():
+    check_frame_count(PART, 100, "complete", 98)
+    check_frame_count(PART, 101, "complete", 98)
+    check_frame_count(PART, 99, "failed", 98)
+
+
+@pytest.mark.parametrize("state", ["complete", "failed"])
+@pytest.mark.parametrize("video_frames", [98, 102])
+def test_a_finished_part_must_match_the_stream_count(state, video_frames):
+    with pytest.raises(ValueError) as error:
+        check_frame_count(PART, video_frames, state, 98)
+    assert str(video_frames) in str(error.value) and "100" in str(error.value)
+    assert "part 2" in str(error.value)
+
+
+def test_a_killed_part_is_checked_against_the_last_detected_frame():
+    stale = {"part": 1, "received": 0}  # the last update came before the kill
+    check_frame_count(stale, 100, "recording", 99)
+    check_frame_count(stale, 5000, "recording", 99)  # more frames arrived since
+    with pytest.raises(ValueError, match="90"):
+        check_frame_count(stale, 90, "recording", 99)
+    check_frame_count(stale, 10, "recording", None)  # nothing detected yet
+
+
+def test_live_finish_refuses_a_video_that_does_not_fit_the_detections(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(live, "_video_frames", lambda path: 300)
+    store = LiveStore.create(tmp_path / "live", detect_stride=1)
+    store.start_part(64, 48, 25.0)
+    store.update(LiveStats(received=500, detected=500))
+    store.finish("complete")
+    store.recording(1).write_bytes(b"ts")
+    (store.part_dir(1) / "recording.mp4").write_bytes(b"x")  # exists already
+    with pytest.raises(RuntimeError, match="500"):
+        finish_live(tmp_path, SimpleNamespace(), None)
+
+
+@pytest.fixture
+def test_stream(tmp_path):
+    path = tmp_path / "stream.mp4"
+    subprocess.run(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25", "-t", "4",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path),
+        ],
+        check=True,
+    )  # fmt: skip
+    return path
+
+
+def test_the_recording_has_as_many_frames_as_were_counted(tmp_path, test_stream):
+    store = LiveStore.create(tmp_path / "live", detect_stride=1)
+    store.part_dir(1).mkdir(parents=True)
+    source = LiveSource(str(test_stream), store.recording(1), stride=1)
+    for _ in source.frames(timeout_s=10):
+        pass
+    source.stop()
+    source.close()
+    store.start_part(source.width, source.height, source.fps)
+    video = ensure_video(store, 1)
+    assert source.stats.received == 100
+    assert live._video_frames(video) == 100
+
+
+def test_stopping_early_keeps_the_count_and_the_recording_in_step(
+    tmp_path, test_stream
+):
+    store = LiveStore.create(tmp_path / "live", detect_stride=1)
+    store.part_dir(1).mkdir(parents=True)
+    source = LiveSource(str(test_stream), store.recording(1), stride=1)
+    next(iter(source.frames(timeout_s=10)))  # take one frame, then stop
+    source.stop()
+    source.close()
+    store.start_part(source.width, source.height, source.fps)
+    video = ensure_video(store, 1)
+    received = source.stats.received
+    assert received >= 1
+    assert abs(live._video_frames(video) - received) <= 1

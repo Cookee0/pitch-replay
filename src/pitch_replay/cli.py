@@ -104,7 +104,12 @@ def _parser():
         "url", help="srt://127.0.0.1:9000 (OBS connects), rtmp://, rtsp://, http://"
     )
     live.add_argument("-o", type=Path, required=True)
-    live.add_argument("--pitch-weights", type=Path, required=True)
+    live.add_argument(
+        "--pitch-weights",
+        type=Path,
+        help="analyse after the stream; without it only the session is saved "
+        "(then run live-finish)",
+    )
     live.add_argument("--detect-stride", type=int, default=2)
     live.add_argument("--max-seconds", type=float)
     live.add_argument("--model-size", default="nano")
@@ -113,6 +118,19 @@ def _parser():
         "--device", choices=["auto", "mps", "cuda", "cpu"], default="auto"
     )
     live.add_argument("--home-attacks", choices=["left", "right"])
+
+    finish = sub.add_parser(
+        "live-finish",
+        help="analyse a saved live session without detecting again",
+    )
+    finish.add_argument("folder", type=Path, help="the -o folder of the live command")
+    group = finish.add_mutually_exclusive_group(required=True)
+    group.add_argument("--calibration", type=Path)
+    group.add_argument("--pitch-weights", type=Path)
+    finish.add_argument(
+        "--device", choices=["auto", "mps", "cuda", "cpu"], default="auto"
+    )
+    finish.add_argument("--home-attacks", choices=["left", "right"])
     return parser
 
 
@@ -130,7 +148,11 @@ def _live_command(args):
     cfg = ExtractConfig(
         device=args.device,
         detector=RFDetrDetector(args.model_size, args.resolution, args.device),
-        mapper=KeypointModelMapper(args.pitch_weights, args.device),
+        mapper=(
+            KeypointModelMapper(args.pitch_weights, args.device)
+            if args.pitch_weights
+            else None
+        ),
         home_attacks=args.home_attacks,
         detect_stride=args.detect_stride,
     )
@@ -141,6 +163,26 @@ def _live_command(args):
         args.max_seconds,
         status=lambda m: print(m, flush=True),
     )
+
+
+def _live_finish_command(args):
+    from .extract import require_extract
+
+    require_extract()
+    from .extract.auto_pitch import KeypointModelMapper
+    from .extract.calibration import KeyframeFlowMapper, load_calibration
+    from .extract.live import finish_live
+    from .extract.pipeline import ExtractConfig
+
+    mapper = (
+        KeyframeFlowMapper(load_calibration(args.calibration))
+        if args.calibration
+        else KeypointModelMapper(args.pitch_weights, args.device)
+    )
+    cfg = ExtractConfig(
+        device=args.device, mapper=mapper, home_attacks=args.home_attacks
+    )
+    finish_live(args.folder, cfg, status=lambda m: print(m, flush=True))
 
 
 def _extract_command(args):
@@ -233,6 +275,8 @@ def main(argv: list[str] | None = None) -> int:
             _extract_command(args)
         elif args.command == "live":
             _live_command(args)
+        elif args.command == "live-finish":
+            _live_finish_command(args)
         else:
             dimensions = (
                 _size(args.size or ("3840x1080" if args.side_by_side else "1920x1080"))
