@@ -90,7 +90,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
   `live_store.py`: the session folder with its parts and saved detection chunks.
 - `video.py`: frame reader. `shots.py`: camera cuts. `detect.py`: people and ball detection.
 - `track.py`: tracking. `cleanup.py`: stitching and smoothing. `ball.py`: ball path.
-- `teams.py`: kit colours and roles.
+- `teams.py`: kit colours and roles; fixed kits for short blocks (`learn_kits`, `roles_from_kits`, `orient_kits`).
 - `calibration.py`, `calibrate_ui.py`: assisted pitch calibration.
 - `auto_pitch.py`: pitch mapping with a user-supplied model.
 - `homography.py`, `pitch_model.py`: geometry and pitch landmarks.

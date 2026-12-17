@@ -66,7 +66,7 @@ GitHub runs the same checks for every push. Ruff formats the code and finds like
 
 ### Test baseline
 
-Windows development PC, 2026-12-17: **377 passed, 0 failed**, 7 deselected. A red test is a real problem.
+Windows development PC, 2026-12-17: **500 passed, 0 failed**, 7 deselected. A red test is a real problem.
 
 Time limits are not part of the normal run. `pytest -m slow` runs them; use an idle PC. On the same day
 4 of 5 failed: three `test_frame_time_budget` cases and
