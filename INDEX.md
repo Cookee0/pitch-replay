@@ -37,7 +37,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - [001 Live session safety](plans/done/001-live-session-safety.md)
 - [002 Full-match performance](plans/open/002-full-match-performance.md)
 - [003 Match periods](plans/done/003-match-periods.md)
-- [004 Saved analyses](plans/open/004-saved-analyses.md)
+- [004 Saved analyses](plans/done/004-saved-analyses.md)
 - [005 Zones and attack lanes](plans/open/005-zones-and-attack-lanes.md)
 - [006 Possession and passes](plans/open/006-possession-and-passes.md)
 - [007 Forward runs and transitions](plans/open/007-forward-runs.md)
@@ -76,6 +76,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 
 - `cli.py`: all commands and their options.
 - `tracking.py`: `Clip`, `MatchMeta`, `Segment`; validation, saving and loading.
+- `analysis.py`: saved analyses (`analyses/` folders next to a clip), events table, clip fingerprint.
 - `stats.py`: possession, passes, speed, sprints, shape, defensive lines, space control.
 - `renderer.py`: draws a frame, including the HUD. Shared by viewer and export.
 - `viewer.py`: the window and keyboard controls. `playback.py`: play, pause, seek, speed.

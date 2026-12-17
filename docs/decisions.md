@@ -266,3 +266,21 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Rejected: Finding the scoreboard automatically: layouts differ per broadcaster, the bar disappears in
   replays and close-ups, and a wrong guess would swap all totals unnoticed. Keeping "left is home" as the
   only rule: consistent but arbitrary.
+
+## D-023: Saved analyses are immutable folders keyed by a fingerprint of the clip data
+- Date: 2026-12-17
+- Status: active
+- Plan: 004
+- Decision: `analyse` writes a new folder `CLIP/analyses/<UTC time>-<label>/` and never overwrites or deletes
+  one. Each analysis stores the SHA-256 of `match.json`, `frames.parquet` and `view.parquet` (name and
+  bytes of each). If the clip's value differs, the analysis is listed as `outdated` but kept. `--again NAME`
+  makes a new analysis from the saved parameters; the old one stays. `analysis.json` does not name the video.
+- Reason: Numbers that were shown or shared must stay reproducible. `periods` rewrites `match.json` and
+  changes statistics, so an old analysis must say that it no longer matches. The video is not needed for any
+  statistic, so renaming or deleting it must not matter.
+- Consequences: A NaN or infinite number in `results` is saved as `null` (plan: unknown is null). Writes go to a hidden `.tmp-*` folder and are renamed, with a short retry on Windows
+  `PermissionError`. `list_analyses` shows an unreadable folder with its error instead of hiding it or failing.
+  The fingerprint reads whole files; for a full match (about 100 MB) that is a fraction of a second.
+- Rejected: Overwriting by label (loses old numbers). Fingerprinting the parsed table (slower, and equal tables
+  could still differ in bytes without any change in meaning, which would only cause a harmless "outdated").
+  Including `boxes.parquet` (it never changes a statistic). A database (the plan excludes it).
