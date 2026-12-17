@@ -22,6 +22,8 @@ The map of this repository for AI agents and new developers.
 - [docs/extract.md](docs/extract.md): calibration and video extraction. Read before touching `extract/`.
 - [docs/extending.md](docs/extending.md): examples for new detectors, mappers, statistics and drawing.
 - [docs/dependencies.md](docs/dependencies.md): dependency licences. Read before adding a package.
+- [docs/event-model-research.md](docs/event-model-research.md): research on models that find tackles, headers, shots
+  and crosses in video (plan 010). Reported results are kept apart from measured ones.
 - [CLAUDE.md](CLAUDE.md): loads AGENTS.md in Claude Code. Put rules in AGENTS.md, not there.
 
 ## Plans
