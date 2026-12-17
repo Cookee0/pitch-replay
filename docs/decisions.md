@@ -250,3 +250,19 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   Kit colours are learned once and then fixed. `live-finish` remains the more accurate analysis.
 - Rejected: Frame-by-frame analysis, because most stages would have to be rewritten for little benefit.
   An official data feed: the user prefers it, but knows no legal and free source.
+
+## D-022: "Home" is the team of the left scoreboard bar; without a pick it is provisional
+- Date: 2026-12-17
+- Status: active
+- Plan: 019, 023
+- Decision: The user clicks once on the left and once on the right colour bar of the broadcast scoreboard
+  (`pick-bars`). The team whose kit is closest to the left bar is "home". Only a clear result counts; two
+  similar kits or a bar colour far from both kits leave the label unchanged. Without a pick, "home" is the
+  team further left when the kits are learned, and `Kits.home_confirmed` is False so that the scoreboard
+  can say "provisional". The X key of plan 022 sets it to True, because the user decided.
+- Reason: The team further left is not the broadcast's home team; the coin toss decides, so that rule is
+  right in about half of all matches. It only keeps the label consistent. A click is cheap, works for any
+  broadcaster and cannot fail quietly.
+- Rejected: Finding the scoreboard automatically: layouts differ per broadcaster, the bar disappears in
+  replays and close-ups, and a wrong guess would swap all totals unnoticed. Keeping "left is home" as the
+  only rule: consistent but arbitrary.

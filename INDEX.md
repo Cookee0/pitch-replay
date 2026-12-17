@@ -56,6 +56,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - [020 Live block analysis](plans/open/020-live-block-analysis.md)
 - [021 Pass accuracy](plans/open/021-pass-accuracy.md)
 - [022 Live scoreboard](plans/open/022-live-scoreboard.md)
+- [023 Pick the scoreboard colours](plans/open/023-pick-scoreboard-colours.md)
 
 ## Folders
 
