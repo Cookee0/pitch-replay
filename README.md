@@ -107,6 +107,25 @@ selected-track speed and distance reflect the displayed frame. Team hulls
 and trails use observed samples in usable frames, with trails broken at gaps.
 A zero-frame clip draws a normal empty pitch.
 
+## Saved analyses
+
+`stats` calculates every time and only prints. To keep the numbers of a match, save an analysis next
+to the clip. It needs no video, and a clip folder can hold many of them:
+
+```sh
+pitch-replay analyse build/match --label "first try"   # calculate, save, print the new folder
+pitch-replay analyses build/match                      # list: name, time, label, version, current/outdated
+pitch-replay analyses build/match --show 20261217-203000-first-try   # print its analysis.json
+pitch-replay analyse build/match --again 20261217-203000-first-try   # same parameters, as a new analysis
+```
+
+An analysis lives in `build/match/analyses/<UTC time>-<label>/` and is never overwritten; a second
+analysis in the same second gets `-2`, `-3`. It is **outdated** when `match.json`, `frames.parquet` or
+`view.parquet` of the clip changed afterwards, for example after `periods` or a new extraction:
+list it, calculate again with `--again`. Old analyses are kept, not deleted. Today an analysis holds
+the same `summary` that `stats` prints; later statistics are added to it. The format is in
+[docs/tracking-format.md](docs/tracking-format.md#saved-analyses).
+
 ## Position statistics
 
 `view` and `render` accept `--control`, `--lines` and `--labels id|speed|off`;

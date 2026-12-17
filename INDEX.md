@@ -75,6 +75,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 
 - `cli.py`: all commands and their options.
 - `tracking.py`: `Clip`, `MatchMeta`, `Segment`; validation, saving and loading.
+- `analysis.py`: saved analyses (`analyses/` folders next to a clip), events table, clip fingerprint.
 - `stats.py`: possession, passes, speed, sprints, shape, defensive lines, space control.
 - `renderer.py`: draws a frame, including the HUD. Shared by viewer and export.
 - `viewer.py`: the window and keyboard controls. `playback.py`: play, pause, seek, speed.

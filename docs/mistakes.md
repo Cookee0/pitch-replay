@@ -113,3 +113,23 @@ set its status to `fixed`.
 - Rule: When a test expects an error, first run it before writing the feature and see it fail. Then
   also assert that the error is not the "unknown command" kind (`invalid choice: 'periods'`,
   `unrecognized arguments`). An error test that passes against an empty implementation tests nothing.
+
+## M-012: A test changed a value to what it already was
+- Date: 2026-12-17
+- Status: fixed in plan 004
+- What happened: The fingerprint test set `home_attacks="left"` and passed. The "outdated" test set
+  `home_attacks="right"` and failed, because the synthetic clip already has `"right"`.
+- Cause: The new value was chosen without looking at the old one.
+- Rule: A test that expects a change must first assert that the value really differs (or use a value no
+  fixture has, such as `source="edited"`).
+
+## M-013: CLI tests ignored the exit code of their set-up commands
+- Date: 2026-12-17
+- Status: fixed in plan 004
+- What happened: One full run of `tests/test_cli.py` failed in a test that read the output of an earlier
+  `main(["analyse", ...])`. The output was empty, the error text had been discarded, and 60 reruns could not
+  reproduce it. The cause is not known; a transient Windows `PermissionError` when renaming the new folder
+  is the most likely one, so `save_analysis` now retries that.
+- Cause: Set-up calls were written as `main([...])` without `assert ... == 0`.
+- Rule: Check the exit code of every set-up command in a test and show `capsys.readouterr().err` in the
+  assertion message (see `_analyse` in `tests/test_cli.py`).

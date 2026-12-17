@@ -1,6 +1,6 @@
 # 004: Saved analyses
 
-- Status: not started
+- Status: in progress
 - Depends on: none
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -51,16 +51,20 @@ CLIP_FOLDER/analyses/20261217-203000-first-try/
 
 Do this before changing any code, and write the result here.
 
-- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
-- [ ] The files and functions named in this plan exist and work as described in "Background".
-- [ ] No other agent is changing the same files.
-- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+- [x] Every plan listed under "Depends on" has the status `done`; other conditions there are met. (Depends on: none.)
+- [x] The files and functions named in this plan exist and work as described in "Background". `save_clip`/`load_clip`
+      exist; `stats` prints `summary(clip)` as JSON; `_publish_artifacts` replaces `match.json`, `frames.parquet`,
+      `boxes.parquet`, `view.parquet` only, so `analyses/` survives a new extraction.
+- [x] No other agent is changing the same files. Open worktrees: 010 (research docs) and 011 (detection, `extract/`).
+      None touches `cli.py` or the new modules. Plans 017 to 022 also edit `cli.py`; they are not started.
+- [x] The steps still lead to the goal, and every acceptance check can be carried out.
 
 You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
 definition or an acceptance check would have to change.
 
-- Checked on / at commit:
-- Corrections made to this plan:
+- Checked on / at commit: 2026-12-17, base commit 950afe038cacb0d2163c4a9c37fd5de655854e9e
+- Corrections made to this plan: none to goal, definitions or checks. Test baseline in the worktree before any change:
+  484 passed, 7 deselected (AGENTS.md still says 377; stale, fixed in this change).
 
 ## Steps
 
@@ -83,10 +87,13 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [ ] `pytest -q tests/test_analysis.py tests/test_cli.py` passes.
-- [ ] On `build/demo`: `analyse`, `analyses` and `--show` work without the extract extra.
-- [ ] Rename the source video of a clip: `analyse` still works.
-- [ ] Change the clip: the older analysis is listed as outdated.
+- [x] `pytest -q tests/test_analysis.py tests/test_cli.py` passes. Result: 85 passed. Whole `tools/check.py`: 550 passed, "All checks passed."
+- [x] On `build/demo`: `analyse`, `analyses` and `--show` work without the extract extra. Run with `cv2`, `torch`,
+      `rfdetr`, `supervision`, `ultralytics` made unimportable: exit 0, listed as `current`, `--show` prints the JSON.
+- [x] Rename the source video of a clip: `analyse` still works. Copy of `build/tracking` with `source_video` set to a
+      real file, analysed, file renamed, analysed again: exit 0 both times, both `current`.
+- [x] Change the clip: the older analysis is listed as outdated. After `periods` on that copy both older analyses were
+      `outdated`; `--again` made a third that was `current`; the two old folders were kept.
 
 ## Stop and ask the user if
 
@@ -96,11 +103,20 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished:
-- What was built:
-- Differences from the plan, and why:
-- Real results of the acceptance checks:
-- Decisions added to docs/decisions.md:
-- Mistakes added to docs/mistakes.md:
-- INDEX.md updated:
-- Left open:
+- Started / finished: 2026-12-17 / 2026-12-17 (worktree `..\pitch-replay-worktrees\004-saved-analyses`, branch `plan/004-saved-analyses`, base 950afe0).
+- What was built: `analysis.py` (`EVENT_COLUMNS`, `empty_events`, `validate_events`, `clip_fingerprint`, `Analysis`,
+  `run_analysis`, `save_analysis`, `load_analysis`, `list_analyses`, `safe_analysis_path`, `AnalysisFormatError`);
+  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 47 tests in
+  `tests/test_analysis.py`, 14 new CLI tests. README, `docs/tracking-format.md`, INDEX.md updated.
+- Differences from the plan, and why: (1) `list_analyses` returns `AnalysisEntry` objects (name, analysis or error, outdated),
+  so one broken folder is shown instead of stopping the list. (2) `safe_analysis_path` was added for the name check.
+  (3) `save_analysis` reads only `n_frames` from `match.json` to check events, not the whole clip. (4) `rename` retries on
+  Windows `PermissionError`. (5) AGENTS.md test baseline corrected from 377 to 484. `label` is stored as typed (trimmed);
+  only the folder name is cleaned. `--again` keeps the saved label unless `--label` is given.
+- Real results of the acceptance checks: see the ticked list above; all four were run for real.
+- Decisions added to docs/decisions.md: D-022.
+- Mistakes added to docs/mistakes.md: M-012, M-013.
+- INDEX.md updated: yes (`analysis.py` under base package modules; the plan link moves when it is done).
+- Left open: One full CLI test run failed once with an empty output and could not be reproduced in 60+ reruns (M-013);
+  the retry is a precaution, not a proven fix. `analyse` needs a clip folder, not a clip held only in memory. The
+  events table is always empty until later plans fill it.
