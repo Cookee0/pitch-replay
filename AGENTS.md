@@ -139,6 +139,9 @@ agent; do not ask again.
    stop and show the open points to the user.
 5. Write in the plan: `- Review:` with model, verdict, number of rounds and rejected findings.
 
+Never run the `slow` tests (`-m slow`) during a review or before a commit or push. They take too long and
+only the user runs them (decision D-011).
+
 If the subagent is not available in your tool, do not replace it with your own review. Leave the
 status at `in progress` and tell the user that the review is missing.
 

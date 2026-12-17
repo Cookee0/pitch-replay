@@ -36,6 +36,8 @@ You receive a plan file and a base commit. If either is missing, answer only wit
    - tests that were weakened, skipped or deleted, or that would pass without the new code;
    - changes to files the plan says to leave alone, or that have nothing to do with the plan.
 5. Run the test files named in the plan. Report the real result. Do not run the full suite.
+   Never run tests marked `slow`, `models` or `network` (no `-m slow` and so on), even if an acceptance
+   check in the plan asks for it. Report such a check as "not run, by the user's rule".
 6. Check that "Check this plan first" is filled in. Compare the plan with its version at the base
    commit: `git diff BASE -- PLAN`. A goal, definition or acceptance check that was changed or removed
    without a note that the user agreed is a blocking finding.
