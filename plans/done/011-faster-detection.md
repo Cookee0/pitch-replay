@@ -1,6 +1,6 @@
 # 011: Faster player and ball detection
 
-- Status: in progress
+- Status: done
 - Depends on: none. Do it before plan 002, which measures a whole match.
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -114,7 +114,7 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished: 2026-12-17 / 2026-12-17 (review pending, see Review).
+- Started / finished: 2026-12-17 / 2026-12-17 (review PASS).
 - What was built: In `extract/detect.py`, `RFDetrDetector` on CUDA calls `optimize_for_inference(compile=False,
   batch_size=batch, dtype=float16)`, converts frames on the GPU (`to_rgb_tensors`), passes
   `include_source_image=False`, and defaults to batch 8 (4 elsewhere; an explicit `batch` wins). New options
@@ -142,11 +142,19 @@ Fill this in **while** working, not afterwards.
     I stopped and asked; the user chose to relax the check to "within 5%, same number of gaps", which holds.
   - Check 4: the cache key of the old run (`93188cd5...`) differs from the new one (`14915696...`);
     `_key` already hashes the source of `detect.py` and the detector's settings.
-- Review:
+- Review: `plan-reviewer`, model Sonnet (the plan changes `extract/`), verdict PASS, 1 round, no blocking
+  findings. Smaller findings: (1) the result of `tools/check.py` was missing here: it ended with "All checks
+  passed." and 497 passed, 7 deselected, after the work. Added. (2) `select_device` now runs in `__init__`, so
+  torch is imported when the detector is built; accepted, the `extract` extra always has torch and `run_live`
+  needs `batch` early. (3) The AGENTS.md baseline edit is required by AGENTS.md itself; accepted. (4) The
+  `rfdetr>=1.4,<2` range may include versions without `include_source_image` or `optimize_for_inference(dtype)`;
+  only 1.7.1 was checked. Not changed, because a range change touches the lock file and dependencies need the
+  user's approval; listed under "Left open". The reviewer also ran `-m models` once by mistake; I ran it myself
+  before (1 passed on CPU), so its result is not used as extra evidence.
 - Decisions added to docs/decisions.md: D-022.
 - Mistakes added to docs/mistakes.md: M-012 (new worktree ignores the lock file's versions).
 - INDEX.md updated: yes, `tools/bench_detect.py` is listed.
-- Left open: Float16 quantises box edges to about 1 px at 1080p; running only the backbone in float16 and the
+- Left open: The lower bound `rfdetr>=1.4` was not checked against the new arguments; consider `>=1.7`. Float16 quantises box edges to about 1 px at 1080p; running only the backbone in float16 and the
   post-processing in float32 might remove that, and was not tried. MPS and CPU speed were not measured. The
   live path (`run_live`) was not run against a real stream; it only reads `detector.batch`. Plan 002 should
   repeat the match-length measurement and the `slow` tests were not run (D-011).

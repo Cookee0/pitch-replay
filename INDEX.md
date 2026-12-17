@@ -44,7 +44,7 @@ link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 - [008 Event tagging](plans/open/008-event-tagging.md)
 - [009 Stats display](plans/open/009-stats-display.md)
 - [010 Event model research](plans/open/010-event-model-research.md)
-- [011 Faster detection](plans/open/011-faster-detection.md)
+- [011 Faster detection](plans/done/011-faster-detection.md)
 - [012 Automatic pitch calibration](plans/open/012-automatic-pitch-calibration.md)
 - [013 Ultralytics fallback](plans/open/013-ultralytics-fallback.md)
 - [014 Reliable tests and checks](plans/done/014-reliable-checks.md)
