@@ -105,16 +105,21 @@ Fill this in **while** working, not afterwards.
 - What was built: `tools/plans.py`, `tests/test_project_docs.py`, `.github/workflows/tests.yml`, a fake
   FFmpeg that runs on Windows, opt-in time limits, and an index without status and dependencies.
 - Differences from the plan, and why: the index lost its dependency column too, because it duplicated the
-  plans in the same way. Step 6: the user asked for all recommendations, which included CI. The main
-  folder's environment was used for the tests, because nothing in `src/` or the dependencies changed.
+  plans in the same way. Step 6: the user approved CI on
+  2026-12-17 with "I wanted you to do all your recommendations"; CI was one of them. The Linux job also
+  installs graphics libraries, because skia needs them. The branch contains the reset of plan 001 as a
+  separate commit (d3ba690), which the user had requested ("reset the plan"). `AGENTS.md` also says how to
+  name the worktree to the reviewer, because the first review was started from the main folder.
 - Real results of the acceptance checks:
-  - Normal run: 370 passed, 0 failed, 7 deselected.
+  - Normal run in this worktree's own `.venv`: 370 passed, 0 failed, 7 deselected.
   - `-m slow`: 4 failed, 1 passed, 372 deselected. The PC was not idle.
   - `tools/plans.py` lists 15 plans, exit code 0.
   - Each document check was broken once on purpose and failed with its message.
   - A new environment with `.[dev]` only, as on GitHub: 225 passed, 6 deselected on Windows.
   - GitHub: not run yet, because nothing was pushed.
-- Review: pending
+- Review: round 1, Haiku, CHANGES NEEDED. Fixed: the checks were repeated in the worktree's own
+  environment, the plan 001 reset is recorded, and the encoding in `fake_ffmpeg` was added. Rejected:
+  nothing. Ruff is outside this plan and belongs to plan 016. Round 2: pending
 - Decisions added to docs/decisions.md: D-010, D-011
 - Mistakes added to docs/mistakes.md: M-008; M-005 is fixed
 - INDEX.md updated: yes
