@@ -13,7 +13,7 @@ from pitch_replay.extract.pipeline import ExtractConfig, run_extract
 from pitch_replay.extract.video import VideoReader
 from pitch_replay.stats import summary
 from pitch_replay.synthetic import synthetic_clip
-from pitch_replay.tracking import load_clip, save_clip
+from pitch_replay.tracking import Period, TrackingFormatError, load_clip, save_clip
 
 
 @pytest.fixture
@@ -354,3 +354,127 @@ def test_supplied_detections_skip_the_detector(setup):
     cfg.detector = Boom()
     clip = run_extract(p, out, cfg)
     assert clip.frames.loc[clip.frames.role == "home", "track_id"].nunique() >= 9
+
+
+HALVES = [Period("first_half", 0, 29, "right"), Period("second_half", 30, 60, "left")]
+
+
+def test_periods_reach_the_roles_and_the_saved_clip(setup, monkeypatch):
+    from pitch_replay.extract import pipeline
+
+    _, p, _, cfg, out = setup
+    cfg.periods = HALVES
+    seen = []
+    original = pipeline.assign_roles
+    monkeypatch.setattr(
+        pipeline,
+        "assign_roles",
+        lambda *a, **k: seen.append(k.get("periods")) or original(*a, **k),
+    )
+    clip = run_extract(p, out, cfg)
+    assert seen == [HALVES]
+    assert clip.meta.periods == HALVES
+    assert load_clip(out).meta.periods == HALVES
+
+
+def test_extraction_without_periods_saves_none(setup):
+    _, p, _, cfg, out = setup
+    assert run_extract(p, out, cfg).meta.periods == []
+    assert "periods" not in json.loads((out / "match.json").read_text(encoding="utf-8"))
+
+
+def test_invalid_periods_are_rejected_before_detection(setup):
+    _, p, _, cfg, out = setup
+    cfg.periods = [Period("first_half", 0, 61, None)]  # the clip has 61 frames: 0..60
+
+    def fail(*a):
+        raise AssertionError("heavy work started before the periods were checked")
+
+    cfg.detector.detect = fail
+    with pytest.raises(TrackingFormatError, match="period"):
+        run_extract(p, out, cfg)
+
+
+@pytest.fixture
+def extract_args(setup):
+    """The command line of `extract` for the synthetic 6.1 s broadcast (61 frames, 10 fps)."""
+    from pitch_replay.extract.calibration import save_calibration
+
+    _, video, _, cfg, out = setup
+    path = out.parent / "calibration.json"
+    save_calibration(cfg.mapper.calibration, path)
+    return ["extract", str(video), "-o", str(out), "--calibration", str(path)]
+
+
+@pytest.fixture
+def captured_config(monkeypatch):
+    from pitch_replay.extract import pipeline
+
+    seen = []
+    monkeypatch.setattr(
+        pipeline, "run_extract", lambda video, out, cfg, progress=None: seen.append(cfg)
+    )
+    return seen
+
+
+def test_extract_command_converts_the_halves_to_frames(extract_args, captured_config):
+    from pitch_replay.cli import main
+
+    code = main(
+        extract_args
+        + [
+            "--first-half",
+            "0",
+            "3",
+            "--second-half",
+            "3",
+            "6.1",
+            "--home-attacks-first",
+            "left",
+        ]
+    )
+    assert code == 0
+    (cfg,) = captured_config
+    assert cfg.periods == [
+        Period("first_half", 0, 29, "left"),
+        Period("second_half", 30, 60, "right"),
+    ]
+    assert cfg.home_attacks is None
+
+
+def test_extract_command_without_halves_has_no_periods(extract_args, captured_config):
+    from pitch_replay.cli import main
+
+    assert main(extract_args) == 0
+    assert captured_config[0].periods == []
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--first-half", "0", "7"],  # longer than the clip
+        ["--first-half", "0", "3", "--second-half", "2", "6"],  # overlap
+        ["--home-attacks-first", "left"],  # no half
+        [
+            "--first-half",
+            "0",
+            "3",
+            "--home-attacks",
+            "left",
+            "--home-attacks-first",
+            "left",
+        ],
+    ],
+)
+def test_extract_command_rejects_bad_halves_before_extraction(
+    extract_args, captured_config, capsys, extra
+):
+    from pitch_replay.cli import main
+
+    assert main(extract_args + extra) == 2
+    err = capsys.readouterr().err
+    assert "pitch-replay:" in err
+    assert (
+        "unrecognized arguments" not in err
+    )  # the options must exist; the input is at fault
+    assert captured_config == []  # nothing started

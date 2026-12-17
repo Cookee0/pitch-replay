@@ -435,9 +435,7 @@ class Renderer:
             p1 = self.pitch_to_px(x, self.clip.meta.pitch_width / 2, opts)
             canvas.drawLine(*p0, *p1, paint)
             suffix = (
-                "*"
-                if self._summary["attack_directions"]["source"] == "inferred"
-                else ""
+                "*" if stats.direction_source_at(self.clip, frame) == "inferred" else ""
             )
             self._text(
                 canvas,
@@ -473,7 +471,7 @@ class Renderer:
             19 * u,
             "#9DB4BF",
         )
-        if self._summary["attack_directions"]["source"] == "inferred":
+        if stats.direction_source_at(self.clip, frame) == "inferred":
             self._hud_text(
                 canvas, "direction inferred", x, y + 158 * u, 17 * u, "#FFCB69"
             )
@@ -724,7 +722,7 @@ class Renderer:
                 )
             self._control_legend(canvas, x, y + 53 * u, u)
         canvas.restore()
-        if self._summary["attack_directions"]["source"] == "inferred":
+        if stats.direction_source_at(self.clip, frame) == "inferred":
             self._hud_text(
                 canvas, "direction inferred", 35 * u, y + 53 * u, 15 * u, "#FFCB69"
             )

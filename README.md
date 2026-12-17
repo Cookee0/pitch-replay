@@ -116,7 +116,8 @@ space shares when control is on. `stats` prints whole-clip team means,
 separate shape (`frames_measured`), line (`line_frames`) and space (`space_frames`)
 frame counts, smoothed top speed and sprint counts per track as JSON;
 a single line on stderr says whether attacking directions come from metadata,
-were inferred, or are unknown. Undefined JSON measurements are null.
+were inferred, or are unknown (per half when the clip has periods).
+Undefined JSON measurements are null.
 
 Space control assigns each visible one-metre cell to its nearest observed
 player. It is nearest-player, not a physical model: acceleration, facing,
@@ -138,7 +139,8 @@ difference (at least three metres, with four observed players per team).
 Each 10-second window with at least 25 valid frames must agree in sign and
 have at least a three-metre median separation. A change of ends or ambiguous
 window leaves direction unknown. Inferred lines carry `*`, and both HUDs say
-"direction inferred". Interleaved teams may leave direction unknown.
+"direction inferred" for the frame on screen. Interleaved teams may leave
+direction unknown. With periods (below) every half is inferred from its own frames.
 
 Defensive-line height is the deepest remaining player's distance from his own
 goal line. Lines are hidden when the back line may be out of shot: extracted
@@ -149,7 +151,42 @@ out of shot. This conservative visibility margin is a heuristic, not proof
 every defender is visible.
 Unknown direction also hides lines. Set `extract --home-attacks left|right`
 when known; right means home attacks toward +x. A single direction applies to
-the whole clip; split clips at changes of ends.
+the whole clip, so it is wrong once the teams change ends. For a clip that
+contains both halves, give the halves instead.
+
+#### Halves (match periods)
+
+A clip can know when each half starts and ends, and which way the home team
+attacks in it. Direction-dependent numbers (shape, defensive line, the keeper
+rule) then use the direction of the half the frame is in. A frame outside every
+half has no direction: no line, and no keeper is left out of the shape.
+
+```sh
+# Times are seconds of the clip, not of the original video.
+pitch-replay periods build/match --first-half 0 2700 --second-half 3000 5700 --home-attacks-first right
+pitch-replay periods build/match        # no times: print the halves
+```
+
+`--home-attacks-first` is the direction of the home team in the first half;
+the second half gets the opposite. Without it each half is inferred from its
+own frames. The command replaces any existing halves and rewrites only
+`match.json`; `frames.parquet` is not touched. Clips with halves cannot be
+opened by older program versions; clips without halves still can.
+
+**Goalkeeper roles need the halves at extraction.** Which team a goalkeeper
+(or other odd-coloured player) belongs to is decided while extracting, by the
+side of the pitch the player stands on. After a change of ends that comparison
+is only correct within one half. So give the same options to `extract`:
+
+```sh
+pitch-replay extract match.mp4 -o build/match --calibration cal.json \
+    --first-half 0 2700 --second-half 3000 5700 --home-attacks-first right
+```
+
+The `periods` command alone does **not** correct roles of a clip that is
+already extracted; extract it again. Use `--home-attacks-first` instead of
+`--home-attacks` when giving halves. A goalkeeper track that lies outside
+every half gets the role `unknown`.
 
 Speed labels show whole numbers with a smaller `km/h` unit, pale cyan below
 the sprint threshold and amber at or above it. The HUD identifies the label

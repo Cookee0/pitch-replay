@@ -119,6 +119,32 @@ orientation for the imported period when one direction represents the window;
 the synthetic demo uses right and extraction defaults to unknown unless
 `--home-attacks` is supplied.
 
+### Optional periods
+
+`match.json` may contain `periods`, a list of halves in clip frames:
+
+```json
+{"name": "first_half", "start_frame": 0, "end_frame": 67499, "home_attacks": "right"}
+```
+
+- `name` is a non-empty string, unique in the clip: `first_half`, `second_half`,
+  `extra_first` or `extra_second`.
+- `start_frame` and `end_frame` are both inclusive and satisfy
+  `0 <= start_frame <= end_frame < n_frames`.
+- The list is sorted by `start_frame` and the periods do not overlap.
+- `home_attacks` is `"left"`, `"right"` or null; null means the direction is
+  inferred from that period's frames only.
+
+Without the key the clip has no periods and `home_attacks` describes the whole
+clip. With periods the direction of a frame is the direction of its period, and a
+frame outside every period has no direction; the clip-wide `home_attacks` is
+then not used for statistics. The key is **left out** when there are no periods, so
+older program versions can still open such clips. `format_version` stays 1,
+but an older program version cannot open a file that has the key (decision D-017).
+`stats` keeps `attack_directions` and adds `periods`: name, `start_frame`,
+`end_frame`, `home`/`away` (+1 attacks toward +x, -1 toward -x; absent when
+unknown) and `source` (`metadata`, `inferred` or null).
+
 Optional `view.parquet` has `frame` (int32) and `polygon` (list of float32),
 where polygon is flat `x0,y0,x1,y1,...` in pitch metres. Each row is a convex,
 nondegenerate polygon of 3–8 vertices, in either winding, describing the

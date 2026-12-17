@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import math
 import re
 import sys
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from kloppy.exceptions import KloppyError
@@ -13,7 +15,14 @@ from .importers import import_open_data
 from .renderer import RenderOptions
 from .stats import summary
 from .synthetic import synthetic_clip
-from .tracking import load_clip, save_clip
+from .tracking import (
+    Period,
+    frame_range,
+    load_clip,
+    save_clip,
+    validate_periods,
+    write_meta,
+)
 from .viewer import run_viewer
 
 
@@ -29,6 +38,21 @@ def _size(value):
     if width % 2 or height % 2:
         raise ValueError("size must have even dimensions")
     return width, height
+
+
+def _add_period_arguments(parser):
+    """The halves, in seconds of the clip. Used by `periods` and `extract`."""
+    parser.add_argument(
+        "--first-half", nargs=2, type=float, metavar=("START", "END"), help="seconds"
+    )
+    parser.add_argument(
+        "--second-half", nargs=2, type=float, metavar=("START", "END"), help="seconds"
+    )
+    parser.add_argument(
+        "--home-attacks-first",
+        choices=["left", "right"],
+        help="direction of the home team in the first half; the second half gets the opposite",
+    )
 
 
 def _parser():
@@ -66,6 +90,13 @@ def _parser():
             p.add_argument("--heatmap", choices=("home", "away"))
             p.add_argument("--no-hud", action="store_true")
 
+    periods = sub.add_parser(
+        "periods",
+        help="set or show the halves of a saved clip (without times: show them)",
+    )
+    periods.add_argument("folder", type=Path)
+    _add_period_arguments(periods)
+
     for command in ("calibrate", "extract"):
         p = sub.add_parser(command)
         p.add_argument("video", type=Path)
@@ -89,6 +120,7 @@ def _parser():
             )
             p.add_argument("--no-cache", action="store_true")
             p.add_argument("--home-attacks", choices=["left", "right"])
+            _add_period_arguments(p)
             p.add_argument(
                 "--detect-stride",
                 type=int,
@@ -159,6 +191,9 @@ def _extract_command(args):
             _run_calibrate(reader, args.o, args.every)
             return
     fps = reader.info.fps
+    periods = _periods_from_arguments(args, reader.info.n_frames, fps) or []
+    if periods and args.home_attacks:
+        raise ValueError("use --home-attacks-first with the halves, not --home-attacks")
     from .extract.auto_pitch import KeypointModelMapper
     from .extract.calibration import KeyframeFlowMapper, load_calibration
     from .extract.detect import RFDetrDetector, UltralyticsDetector
@@ -191,6 +226,7 @@ def _extract_command(args):
         mapper,
         home_attacks=args.home_attacks,
         detect_stride=args.detect_stride,
+        periods=periods,
     )
 
     def progress(stage, i, n):
@@ -204,6 +240,70 @@ def _extract_command(args):
             run_extract(args.video, args.o, cfg, progress)
     else:
         run_extract(args.video, args.o, cfg, progress)
+
+
+def _period_from_seconds(n_frames, fps, name, start_s, end_s, home_attacks):
+    duration = n_frames / fps
+    if not all(math.isfinite(v) for v in (start_s, end_s)):
+        raise ValueError(f"{name}: times must be finite numbers")
+    if not 0 <= start_s < end_s <= duration + 1e-6:
+        raise ValueError(
+            f"{name}: times must satisfy 0 <= START < END <= clip length ({duration:g} s)"
+        )
+    first, stop = frame_range(n_frames, fps, start_s, end_s)
+    if stop <= first:
+        raise ValueError(f"{name}: no frame lies between START and END")
+    return Period(name, first, stop - 1, home_attacks)
+
+
+def _periods_from_arguments(args, n_frames, fps):
+    """The halves given on the command line, as frames; None if none were given."""
+    if args.first_half is None and args.second_half is None:
+        if args.home_attacks_first:
+            raise ValueError("--home-attacks-first needs --first-half or --second-half")
+        return None
+    first_direction = args.home_attacks_first
+    second_direction = (
+        None
+        if first_direction is None
+        else "left"
+        if first_direction == "right"
+        else "right"
+    )
+    periods = [
+        _period_from_seconds(n_frames, fps, name, *window, direction)
+        for name, window, direction in (
+            ("first_half", args.first_half, first_direction),
+            ("second_half", args.second_half, second_direction),
+        )
+        if window is not None
+    ]
+    validate_periods(periods, n_frames)  # e.g. overlapping halves, before any work
+    return periods
+
+
+def _periods_command(args):
+    meta = load_clip(args.folder).meta
+    periods = _periods_from_arguments(args, meta.n_frames, meta.fps)
+    if periods is None:
+        print(json.dumps([asdict(p) for p in meta.periods], indent=2))
+        return
+    write_meta(args.folder, replace(meta, periods=periods))
+
+
+def _direction_note(result):
+    """The stderr line of `stats`: where the attack directions came from."""
+    label = {"metadata": "metadata", None: "unknown"}
+    if result["periods"]:
+        return (
+            "per period ("
+            + ", ".join(
+                f"{p['name']}: {label.get(p['source'], 'inferred')}"
+                for p in result["periods"]
+            )
+            + ")"
+        )
+    return label.get(result["attack_directions"]["source"], "inferred")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -233,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
             _extract_command(args)
         elif args.command == "live":
             _live_command(args)
+        elif args.command == "periods":
+            _periods_command(args)
         else:
             dimensions = (
                 _size(args.size or ("3840x1080" if args.side_by_side else "1920x1080"))
@@ -250,18 +352,7 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command == "stats":
                 result = summary(clip)
                 print(json.dumps(result, indent=2, allow_nan=False))
-                source = result["attack_directions"]["source"]
-                print(
-                    "Attack directions: "
-                    + (
-                        "metadata"
-                        if source == "metadata"
-                        else "inferred"
-                        if source
-                        else "unknown"
-                    ),
-                    file=sys.stderr,
-                )
+                print("Attack directions: " + _direction_note(result), file=sys.stderr)
             else:
                 opts = RenderOptions(
                     width=dimensions[0],

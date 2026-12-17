@@ -7,14 +7,23 @@ import tempfile
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, dataclass, field, is_dataclass
 from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from ..tracking import FRAME_COLUMNS, Clip, MatchMeta, Segment, TeamMeta, save_clip
+from ..tracking import (
+    FRAME_COLUMNS,
+    Clip,
+    MatchMeta,
+    Period,
+    Segment,
+    TeamMeta,
+    save_clip,
+    validate_periods,
+)
 from .ball import select_ball
 from .calibration import (
     Calibration,
@@ -45,6 +54,9 @@ class ExtractConfig:
     detect_stride: int = 1
     # Detections already made (e.g. live) for this video's frame numbers.
     detections: pd.DataFrame | None = None
+    # Halves in clip frames. They decide which team a goalkeeper belongs to after the
+    # teams change ends, and are saved in the clip.
+    periods: list[Period] = field(default_factory=list)
 
 
 def _settings(value):
@@ -165,6 +177,7 @@ def run_extract(
     timings = {}
     with VideoReader(video, config.start_s, config.end_s) as reader:
         n, fps = reader.info.n_frames, reader.info.fps
+        validate_periods(config.periods, n)  # before any expensive stage
         mapper = config.mapper
         if isinstance(mapper, KeyframeFlowMapper):
             if not np.isclose(fps, mapper.calibration.fps, rtol=0.001):
@@ -395,7 +408,13 @@ def run_extract(
                 right_on="track_id",
                 suffixes=("", "_image"),
             )
-            return assign_roles(colour[["track_id", "L", "a", "b"]], pos, length, width)
+            return assign_roles(
+                colour[["track_id", "L", "a", "b"]],
+                pos,
+                length,
+                width,
+                periods=config.periods,
+            )
 
         roles, colours = stage("roles", teams)
         # Preserve all finite projections for whole-track off-pitch evidence;
@@ -441,6 +460,7 @@ def run_extract(
             source_video=str(Path(video).resolve()),
             video_start_s=reader.first / fps,
             home_attacks=config.home_attacks,
+            periods=list(config.periods),
         )
         clip = Clip(meta, pd.DataFrame(rows, columns=FRAME_COLUMNS), view=view)
 

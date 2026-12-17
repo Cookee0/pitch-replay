@@ -80,3 +80,14 @@ set its status to `fixed`.
   some and moved the others into plan 014, so the index still had to be updated with every status.
 - Cause: "Written as a plan" was treated as if it were done.
 - Rule: When the user approves something, do it. If you only plan it, say so clearly and ask.
+
+## M-011: Rejection tests passed because the command did not exist
+- Date: 2026-12-17
+- Status: fixed in plan 003
+- What happened: Tests that expect `periods` and `extract --first-half` to reject bad input already
+  passed before any code existed, because argparse rejected the unknown command or option with the
+  same exit code 2 and the same `pitch-replay:` prefix.
+- Cause: The assertion (exit code 2, message starts with the program name) was true for any failure.
+- Rule: When a test expects an error, first run it before writing the feature and see it fail. Then
+  also assert that the error is not the "unknown command" kind (`invalid choice: 'periods'`,
+  `unrecognized arguments`). An error test that passes against an empty implementation tests nothing.

@@ -1,11 +1,13 @@
 """Torso CIELAB colours and conservative per-track team/role assignment."""
 
+from collections.abc import Sequence
+
 import cv2
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 
-from ..tracking import DEFAULT_TEAM_COLOURS
+from ..tracking import DEFAULT_TEAM_COLOURS, Period
 from .calibration import grass_mask
 from .video import VideoReader
 
@@ -92,12 +94,33 @@ def _hex(lab):
     )
 
 
+def _period_index(frames, periods) -> np.ndarray:
+    """Index of the period (in the sorted list) holding each frame; -1 outside all."""
+    starts = np.array([p.start_frame for p in periods])
+    ends = np.array([p.end_frame for p in periods])
+    frames = np.asarray(frames)
+    index = np.searchsorted(starts, frames, side="right") - 1
+    inside = (index >= 0) & (frames <= ends[np.clip(index, 0, None)])
+    return np.where(inside, index, -1)
+
+
 def assign_roles(
     colours: pd.DataFrame,
     positions: pd.DataFrame,
     pitch_length: float = 105.0,
     pitch_width: float = 68.0,
+    periods: Sequence[Period] | None = None,
 ) -> tuple[pd.DataFrame, dict]:
+    """Give every track a role.
+
+    A goalkeeper or other odd-coloured player joins the team that stands on its
+    side of the pitch. After the teams change ends that side is only meaningful
+    within one period, so `periods` makes the comparison per period. A track
+    outside every period then has no team (`unknown`). Without `periods` the
+    teams are compared over the whole clip, which is unreliable after a change
+    of ends (mistake M-003).
+    """
+    periods = sorted(periods or [], key=lambda p: p.start_frame)
     defaults = {
         "home_colour": DEFAULT_TEAM_COLOURS["home"],
         "away_colour": DEFAULT_TEAM_COLOURS["away"],
@@ -179,15 +202,19 @@ def assign_roles(
             .x.mean()
         )
     home = int(team_x.idxmin())
-    side_x = (
-        positions.loc[
-            positions.track_id.isin(labels.index)
-            & ~positions.track_id.map(outlier).fillna(False).astype(bool)
-        ]
-        .assign(cluster=lambda d: d.track_id.map(labels))
-        .groupby("cluster")
-        .x.mean()
-    )
+    side_rows = positions.loc[
+        positions.track_id.isin(labels.index)
+        & ~positions.track_id.map(outlier).fillna(False).astype(bool)
+    ].assign(cluster=lambda d: d.track_id.map(labels))
+    side_x = side_rows.groupby("cluster").x.mean()
+    side_by_period = {}
+    if periods:
+        in_period = _period_index(side_rows.frame, periods)
+        side_by_period = {
+            i: side_rows.loc[in_period == i].groupby("cluster").x.mean()
+            for i in range(len(periods))
+        }
+        by_track = positions.groupby("track_id")
     assigned = {
         int(t): "home" if label == home else "away" for t, label in labels.items()
     }
@@ -205,6 +232,22 @@ def assign_roles(
             x = med.loc[tid, "x"]
             if cls != "goalkeeper" and pitch_length / 2 - abs(x) > 25:
                 assigned[tid] = "referee"
+            elif periods:
+                # Compare only with the team averages of the period the track is in.
+                track = by_track.get_group(tid)
+                where = _period_index(track.frame, periods)
+                if not (where >= 0).any():
+                    assigned[tid] = "unknown"
+                    continue
+                period = int(np.bincount(where[where >= 0]).argmax())
+                here = float(track.x[where == period].median())
+                side = side_by_period[period]
+                cluster = (
+                    min(side.index, key=lambda k: abs(side[k] - here))
+                    if len(side) == 2
+                    else labels[tid]
+                )
+                assigned[tid] = "home" if cluster == home else "away"
             else:
                 # Same side as the team's mean formation, regardless of kit colour.
                 cluster = (

@@ -6,7 +6,7 @@ from synthetic_broadcast import make_broadcast
 from pitch_replay.extract.teams import assign_roles, track_colours
 from pitch_replay.extract.video import VideoReader
 from pitch_replay.synthetic import synthetic_clip
-from pitch_replay.tracking import DEFAULT_TEAM_COLOURS
+from pitch_replay.tracking import DEFAULT_TEAM_COLOURS, Period
 
 
 def lab(rgb):
@@ -224,3 +224,69 @@ def test_black_kit_is_a_team_not_officials():
     c.loc[c.track_id > 10, ["L", "a", "b"]] = [25, 0, -2]
     r = assign_roles(c, p)[0].set_index("track_id").role
     assert r.loc[11:20].eq("away").all()
+
+
+# --- plan 003: goalkeepers after the teams change ends --------------------------
+
+
+def two_halves_squads():
+    """Frames 0-9: red left, blue right. Frames 10-19: they have swapped ends.
+
+    A track is a visible fragment, so every half has its own track ids.
+    Track 21 is a yellow keeper on the left in half one, track 22 one on the left in half two.
+    """
+    red, blue, yellow = (230, 57, 70), (42, 111, 219), (255, 220, 30)
+    rows, colours = [], []
+    for ids, kit, x, frames in [
+        (range(1, 11), red, -25, range(0, 10)),
+        (range(11, 21), blue, 25, range(0, 10)),
+        (range(31, 41), red, 25, range(10, 20)),
+        (range(41, 51), blue, -25, range(10, 20)),
+    ]:
+        for tid in ids:
+            colours.append((tid, *lab(kit)))
+            rows += [(f, tid, x, 0, "person") for f in frames]
+    for tid, frames in [(21, range(0, 10)), (22, range(10, 20))]:
+        colours.append((tid, *lab(yellow)))
+        rows += [(f, tid, -48, 0, "goalkeeper") for f in frames]
+    return (
+        pd.DataFrame(colours, columns=["track_id", "L", "a", "b"]),
+        pd.DataFrame(rows, columns=["frame", "track_id", "x", "y", "cls"]),
+    )
+
+
+HALVES = [Period("first_half", 0, 9, None), Period("second_half", 10, 19, None)]
+
+
+def test_keeper_on_the_same_side_belongs_to_different_teams_in_the_two_halves():
+    c, p = two_halves_squads()
+    roles, _ = assign_roles(c, p, periods=HALVES)
+    r = roles.set_index("track_id").role
+    assert r[21] == "home"  # left in half one: next to the red team
+    assert r[22] == "away"  # left in half two: next to the blue team
+    assert r.loc[1:10].eq("home").all() and r.loc[31:40].eq("home").all()
+    assert r.loc[11:20].eq("away").all() and r.loc[41:50].eq("away").all()
+
+
+def test_keeper_is_unknown_outside_every_period():
+    c, p = two_halves_squads()
+    roles, _ = assign_roles(c, p, periods=[Period("first_half", 0, 9, None)])
+    r = roles.set_index("track_id").role
+    assert r[21] == "home"
+    assert r[22] == "unknown"  # no period to compare with; do not guess a team
+
+
+def test_keeper_uses_the_period_where_most_of_its_frames_lie():
+    c, p = two_halves_squads()
+    p.loc[(p.track_id == 22) & (p.frame < 12), "frame"] += 8  # frames 10-11 -> 18-19
+    # Now the track is entirely in the second half, and still belongs to the away team.
+    roles, _ = assign_roles(c, p, periods=HALVES)
+    assert roles.set_index("track_id").role[22] == "away"
+
+
+def test_without_periods_the_roles_are_unchanged():
+    c, p = squads(((255, 220, 30), -48))
+    expected, _ = assign_roles(c, p)
+    for empty in (None, []):
+        actual, _ = assign_roles(c, p, periods=empty)
+        pd.testing.assert_frame_equal(actual, expected)
