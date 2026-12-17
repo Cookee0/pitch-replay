@@ -122,11 +122,12 @@ Home is still the team on the left at the start, whatever `--home-attacks-first`
 match need the same two teams every time, so `extract/teams.py` has the same steps as separate functions
 (nothing calls them from `extract` yet; plan 020 does):
 
-- `learn_kits(colours, positions, pitch_length, pitch_width, min_tracks=6) -> Kits | None` uses the
-  rules above and returns `None` without enough evidence. `Kits` holds the median Lab colour and the
-  spread of both kits, the number of tracks, and `home_confirmed`. Live analysis passes
-  `min_tracks=KIT_MIN_TRACKS` (30) and counts itself that they came from at least two blocks. Learn
-  once, then keep the kits; learning again silently would swap or mix totals.
+- `learn_kits(colours, positions, pitch_length, pitch_width, min_tracks=KIT_MIN_TRACKS) -> Kits | None`
+  uses the rules above and returns `None` without enough evidence: by default 30 coloured tracks
+  (`assign_roles` itself uses 6 for one clip). The function does not know blocks, so the caller must
+  feed it tracks from at least two blocks (plan 020 counts them). `Kits` holds the median Lab colour and
+  the spread of both kits, the number of tracks, and `home_confirmed`. Learn once, then keep the kits;
+  learning again silently would swap or mix totals.
 - `roles_from_kits(colours, positions, kits, home_side, ...)` gives roles from fixed kits, even for a
   block with three players. A track joins the nearer kit; outliers, assistants and black officials follow
   the rules above. A goalkeeper or odd-coloured player near a goal belongs to the team defending that

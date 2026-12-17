@@ -284,14 +284,16 @@ def learn_kits(
     positions: pd.DataFrame,
     pitch_length: float = 105.0,
     pitch_width: float = 68.0,
-    min_tracks: int = 6,
+    min_tracks: int = KIT_MIN_TRACKS,
 ) -> Kits | None:
     """Find the two player kits, or None when the evidence is not enough.
 
-    The rules are those of `assign_roles`: at least `min_tracks` coloured tracks on the
-    pitch, both kits supported by several tracks, and the kits at least delta E 10 apart.
-    Plan 020 passes `KIT_MIN_TRACKS` and counts the blocks itself. The home kit is the
-    one further left in the first second of `positions` and is not confirmed.
+    Enough evidence (plan 019): at least `min_tracks` coloured tracks on the pitch (default
+    `KIT_MIN_TRACKS`, 30), both kits supported by several tracks, and the kits at least
+    delta E 10 apart. The function does not know blocks: the caller must feed it tracks
+    from at least two blocks (plan 020 counts them). `assign_roles` uses 6 tracks for a
+    single clip. The home kit is the one further left in the first second of `positions`
+    and is not confirmed.
     """
     _, c, _ = _candidates(colours, positions, pitch_length, pitch_width)
     fit = _fit_kits(c, min_tracks)

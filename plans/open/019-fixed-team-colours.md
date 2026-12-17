@@ -94,9 +94,11 @@ definition or an acceptance check would have to change.
   Step 6 needs a real frame with a scoreboard; whether one exists in `demo-video/` is checked at step 6.
 - Corrections made to this plan:
   - Baseline: the whole suite has 484 passed (AGENTS.md still says 377).
-  - "At least 30 coloured tracks from at least 2 blocks": `learn_kits` has no notion of blocks. It gets
-    `min_tracks` (default 6, the rule of `assign_roles`); the caller (plan 020) passes `KIT_MIN_TRACKS = 30`
-    and counts the blocks itself.
+  - "At least 30 coloured tracks from at least 2 blocks": `learn_kits` has `min_tracks`, default
+    `KIT_MIN_TRACKS = 30`, so the track count of the definition is enforced. It has no notion of blocks (the plan's
+    signature has no such argument), so "from at least 2 blocks" is a precondition for the caller (plan 020), not
+    checked in the function. The Definitions text is unchanged; the user is told about this split in the final
+    message.
 
 ## Steps
 
@@ -121,11 +123,11 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [ ] `pytest -q tests/extract/test_teams.py` passes, including the unchanged old cases.
-- [ ] `extract` on the demo clip gives identical roles before and after this plan.
-- [ ] `orient_kits` leaves two similar kits unchanged and never sets `home_confirmed` then.
-- [ ] Without bars, kits are provisional and `extract` gives identical roles before and after this plan.
-- [ ] Step 7: at least 95% of the observed player rows have the same role as in the normal extraction.
+- [x] `pytest -q tests/extract/test_teams.py` passes, including the unchanged old cases.
+- [x] `extract` on the demo clip gives identical roles before and after this plan.
+- [x] `orient_kits` leaves two similar kits unchanged and never sets `home_confirmed` then.
+- [x] Without bars, kits are provisional and `extract` gives identical roles before and after this plan.
+- [x] Step 7: at least 95% of the observed player rows have the same role as in the normal extraction.
 
 ## Stop and ask the user if
 
@@ -142,12 +144,13 @@ Fill this in **while** working, not afterwards.
 - Started / finished: 2026-12-17 / 2026-12-17.
 - What was built: In `extract/teams.py`: `Kits` (with `to_dict`, `from_dict`), `swap`, `orient_kits`, `learn_kits`,
   `roles_from_kits`, and the constants `KIT_MIN_TRACKS`, `ORIENT_RATIO`, `ORIENT_MAX_DELTA_E`. `assign_roles` is split
-  into `_candidates`, `_fit_kits`, `_home_cluster` and the shared `_classify`. 16 new tests in
+  into `_candidates`, `_fit_kits`, `_home_cluster` and the shared `_classify`. 17 new tests in
   `tests/extract/test_teams.py`. A section "Fixed kits" in `docs/extract.md`. Nothing calls the new functions
   yet; plan 020 does.
 - Differences from the plan, and why:
-  - `learn_kits` has a parameter `min_tracks` (default 6). The plan's "at least 30 tracks from at least 2 blocks"
-    cannot be checked inside it, because it knows no blocks. The caller passes `KIT_MIN_TRACKS` and counts blocks.
+  - `learn_kits` has a parameter `min_tracks` (default `KIT_MIN_TRACKS` = 30). The "from at least 2 blocks" part of
+    the plan's evidence rule cannot be checked inside it, because it knows no blocks; the caller counts them.
+    (The first version defaulted to 6; the reviewer was right that this contradicted the definition.)
   - `assign_roles` does not call `roles_from_kits`. It keeps the KMeans labels and centres of its own clip, and
     both use the same `_classify`. Reason in D-023.
   - `orient_kits` does not look at `home_confirmed`: a user's decision (X key) could be overwritten by a later call.
@@ -174,7 +177,7 @@ Fill this in **while** working, not afterwards.
   row at the same place and time as track 14 (black, y = -33). The fixed kits are right and the normal extraction
   is wrong (M-016). The stop condition "fixed kits are wrong" does not apply.
 - Real results of the acceptance checks:
-  - `pytest -q tests/extract/test_teams.py`: 35 passed (19 old, 16 new, no old test changed).
+  - `pytest -q tests/extract/test_teams.py`: 36 passed (19 old, 17 new, no old test changed).
   - Identical roles on 400 random scenarios (`assign_roles` before and after the split, with and without `cls`
     and periods): 0 differences.
   - `extract` on the demo clip with the original and the new `teams.py`, same environment and same cache:

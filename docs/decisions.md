@@ -274,7 +274,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Decision: `Kits` stores the median Lab colour and the median spread of both kits. `roles_from_kits` puts a track
   into the nearer kit and uses the stored spreads for outliers, assistants and black officials. `assign_roles`
   still uses the KMeans clusters and centres of its own clip, but both share one function (`_classify`), so the
-  rules cannot drift apart. `learn_kits` takes `min_tracks`; counting the blocks is the caller's task (plan 020).
+  rules cannot drift apart. `learn_kits` takes `min_tracks` (default 30, the plan's "enough evidence"); the "from at least 2 blocks" part cannot be checked inside it and is the caller's task (plan 020).
 - Reason: A new block has no cluster labels, only the stored kits. Keeping the old path for `assign_roles` made
   "identical roles before and after" provable: 400 random scenarios and the demo clip give identical results.
 - Consequence: On the demo clip, fixed kits give another role to 4 of 80 tracks (3.4% of the rows). All four are

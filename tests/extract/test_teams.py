@@ -312,7 +312,7 @@ RED, BLUE, YELLOW, BLACK = (230, 57, 70), (42, 111, 219), (255, 220, 30), (25, 0
 def test_learn_kits_finds_two_kits_and_calls_the_left_team_home():
     c, p = squads()
     c[["L", "a", "b"]] += np.random.default_rng(0).normal(0, 1.5, (len(c), 3))
-    kits = learn_kits(c, p)
+    kits = learn_kits(c, p, min_tracks=6)
     assert kits is not None and kits.tracks == 20 and not kits.home_confirmed
     assert np.linalg.norm(np.array(kits.home) - lab(RED)) < 3  # red stands on the left
     assert np.linalg.norm(np.array(kits.away) - lab(BLUE)) < 3
@@ -321,15 +321,40 @@ def test_learn_kits_finds_two_kits_and_calls_the_left_team_home():
 
 def test_learn_kits_needs_enough_tracks():
     c, p = squads()
-    assert learn_kits(c.iloc[:5], p[p.track_id <= 5]) is None
-    assert learn_kits(c, p, min_tracks=KIT_MIN_TRACKS) is None  # only 20 tracks
+    assert learn_kits(c.iloc[:5], p[p.track_id <= 5], min_tracks=6) is None
+    assert learn_kits(c, p, min_tracks=21) is None
     assert learn_kits(c, p, min_tracks=20) is not None
+
+
+def test_learn_kits_by_default_needs_the_thirty_tracks_of_plan_019():
+    assert KIT_MIN_TRACKS == 30
+    c, p = squads()  # 20 tracks: enough for one clip, not for kits that stay fixed
+    assert learn_kits(c, p) is None
+    more = [(f"b{i}", *lab(RED if i % 2 else BLUE)) for i in range(10)]
+    c = pd.concat(
+        [
+            c,
+            pd.DataFrame(
+                [(100 + i, *r[1:]) for i, r in enumerate(more)], columns=c.columns
+            ),
+        ]
+    )
+    p = pd.concat(
+        [
+            p,
+            pd.DataFrame(
+                [(0, 100 + i, -25 if i % 2 else 25, 0) for i in range(10)],
+                columns=p.columns,
+            ),
+        ]
+    )
+    assert len(c) == 30 and learn_kits(c, p) is not None
 
 
 def test_learn_kits_two_equal_kits_are_not_two_kits():
     c, p = squads()
     c[["L", "a", "b"]] = [50, 2, 3]
-    assert learn_kits(c, p) is None
+    assert learn_kits(c, p, min_tracks=6) is None
 
 
 def test_a_referee_in_black_does_not_become_a_kit():
@@ -340,13 +365,13 @@ def test_a_referee_in_black_does_not_become_a_kit():
     for tid in (21, 22):  # two officials: fewer than three tracks of support
         c.loc[len(c)] = [tid, *BLACK]
         p.loc[len(p)] = [0, tid, 0, 5 * tid - 105]
-    assert learn_kits(c, p) is None
+    assert learn_kits(c, p, min_tracks=6) is None
 
 
 def test_roles_from_the_learned_kits_equal_the_roles_of_assign_roles():
     c, p = squads(((255, 220, 30), -48))
     roles, _ = assign_roles(c, p)
-    again = roles_from_kits(c, p, learn_kits(c, p), home_side="left")
+    again = roles_from_kits(c, p, learn_kits(c, p, min_tracks=6), home_side="left")
     pd.testing.assert_frame_equal(again, roles)
 
 
@@ -370,7 +395,9 @@ def block(frame, left_kit, right_kit, n=3, keeper=None):
 
 def test_two_blocks_with_the_teams_on_opposite_sides_keep_their_names():
     c, p = squads()
-    kits = learn_kits(c, p)  # home = red, whatever side it stands on later
+    kits = learn_kits(
+        c, p, min_tracks=6
+    )  # home = red, whatever side it stands on later
     for left, right in [(RED, BLUE), (BLUE, RED)]:
         bc, bp = block(5, left, right)
         r = roles_from_kits(bc, bp, kits).set_index("track_id").role
@@ -381,7 +408,7 @@ def test_two_blocks_with_the_teams_on_opposite_sides_keep_their_names():
 
 def test_a_block_with_three_players_works():
     c, p = squads()
-    kits = learn_kits(c, p)
+    kits = learn_kits(c, p, min_tracks=6)
     bc, bp = block(0, RED, BLUE, n=3)
     assert len(bc) == 6
     r = roles_from_kits(bc.iloc[[0, 1, 3]], bp.iloc[[0, 1, 3]], kits).role
@@ -390,7 +417,7 @@ def test_a_block_with_three_players_works():
 
 def test_a_keeper_needs_home_side_in_a_block():
     c, p = squads()
-    kits = learn_kits(c, p)  # red = home
+    kits = learn_kits(c, p, min_tracks=6)  # red = home
     bc, bp = block(1, RED, BLUE, keeper=(YELLOW, -48))
     keeper = int(bc.track_id.iloc[-1])
     assert roles_from_kits(bc, bp, kits).set_index("track_id").role[keeper] == "unknown"
@@ -407,12 +434,12 @@ def test_a_keeper_needs_home_side_in_a_block():
 def test_roles_from_kits_rejects_a_bad_home_side():
     c, p = squads()
     with pytest.raises(ValueError, match="home_side"):
-        roles_from_kits(c, p, learn_kits(c, p), home_side="top")
+        roles_from_kits(c, p, learn_kits(c, p, min_tracks=6), home_side="top")
 
 
 def test_swap_exchanges_the_teams_and_confirms():
     c, p = squads()
-    kits = learn_kits(c, p)
+    kits = learn_kits(c, p, min_tracks=6)
     swapped = swap(kits)
     assert swapped.home == kits.away and swapped.away == kits.home
     assert swapped.home_spread == kits.away_spread and swapped.home_confirmed
@@ -424,7 +451,7 @@ def test_swap_exchanges_the_teams_and_confirms():
 
 def test_kits_survive_json_and_old_files_mean_unconfirmed():
     c, p = squads()
-    kits = swap(learn_kits(c, p))
+    kits = swap(learn_kits(c, p, min_tracks=6))
     assert Kits.from_dict(json.loads(json.dumps(kits.to_dict()))) == kits
     data = kits.to_dict()
     del data["home_confirmed"]
