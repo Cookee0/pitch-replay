@@ -103,3 +103,21 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   author's assumptions.
 - Rejected: Self-review, because it repeats the author's mistakes. Haiku for everything, because
   errors in geometry and statistics are hard to see.
+
+## D-010: Plan status and dependencies are stored only in the plan
+- Date: 2026-12-17
+- Status: active
+- Plan: 014
+- Decision: `INDEX.md` only links to the plans. `python tools/plans.py` lists status and dependencies.
+- Reason: Two copies drift apart, and parallel agents changed the same lines.
+- Rejected: Generating a table into `INDEX.md`, because it would still cause merge conflicts.
+
+## D-011: Time limits are opt-in, and GitHub runs the base tests
+- Date: 2026-12-17
+- Status: active
+- Plan: 014
+- Decision: Tests with a time limit have the marker `slow` and do not run by default. GitHub Actions
+  runs the base tests on Windows and Ubuntu for every push and pull request.
+- Reason: Time limits depend on what else the PC is doing, and permanently red tests get ignored.
+- Rejected: Higher limits, because they would hide a real slowdown. Extraction tests on GitHub, because
+  they need a very large installation; run them locally.

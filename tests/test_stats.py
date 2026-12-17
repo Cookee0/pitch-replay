@@ -171,6 +171,7 @@ def test_ball_excluded_from_kinematics():
     assert track_kinematics(clip([point(0, role="ball")])).empty
 
 
+@pytest.mark.slow
 def test_summary_sixty_seconds_under_two_seconds():
     c = synthetic_clip(60)
     start = time.perf_counter()

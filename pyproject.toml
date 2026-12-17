@@ -27,8 +27,8 @@ extract = ["torch>=2.6,<2.16", "torchvision>=0.21", "rfdetr>=1.4,<2", "opencv-py
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-m 'not network and not models'"
-markers = ["models: runs downloaded model weights (opt in)", "network: downloads open tracking data (opt in)", "slow: renderer performance check"]
+addopts = "-m 'not network and not models and not slow'"
+markers = ["models: runs downloaded model weights (opt in)", "network: downloads open tracking data (opt in)", "slow: time limits, run on an idle PC (opt in)"]
 
 [project.scripts]
 pitch-replay = "pitch_replay.cli:main"

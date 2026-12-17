@@ -1,7 +1,8 @@
 # 000: Title
 
 Copy this file to `plans/NNN-short-description.md`, using the next free three-digit number
-(001 to 999), and add the plan to [INDEX.md](../INDEX.md). Never reuse a number.
+(001 to 999), and add the plan to [INDEX.md](../INDEX.md). Never reuse a number. The status
+is stored only in the plan: `not started`, `in progress`, `blocked` or `done`.
 
 Write for a developer who knows nothing about earlier conversations. Use exact file names,
 function names, numbers and commands. Avoid words such as "appropriate" or "properly".
