@@ -84,7 +84,10 @@ class Analysis:
 
 @dataclass
 class AnalysisEntry:
-    """One folder in `analyses/`: readable (analysis set) or not (error set)."""
+    """One folder in `analyses/`: readable (analysis set) or not (error set).
+
+    `analysis.events` is empty here on purpose; call `load_analysis(path)` to read the events.
+    """
 
     name: str
     analysis: Analysis | None
@@ -165,7 +168,7 @@ def _validate_events(df: pd.DataFrame, n_frames: int) -> pd.DataFrame:
 
 
 def clip_fingerprint(folder: Path) -> str:
-    """SHA-256 over the name and bytes of the clip's data files.
+    """SHA-256 over the name and the bytes of the clip's data files.
 
     An analysis whose fingerprint differs from the clip's is outdated. Other files in the
     folder (boxes, analyses, the video) are not part of it.
@@ -179,7 +182,6 @@ def clip_fingerprint(folder: Path) -> str:
                 continue
             raise FileNotFoundError(f"{path} is missing; is this a clip folder?")
         digest.update(name.encode("utf-8") + b"\0")
-        digest.update(str(path.stat().st_size).encode("ascii") + b"\0")
         with path.open("rb") as handle:
             for block in iter(lambda: handle.read(1 << 20), b""):
                 digest.update(block)
@@ -321,7 +323,8 @@ def load_analysis(folder: Path, with_events: bool = True) -> Analysis:
         data = json.loads((folder / ANALYSIS_FILE).read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise AnalysisFormatError("analysis.json must contain an object")
-        if data.get("analysis_version") != ANALYSIS_VERSION:
+        version = data.get("analysis_version")
+        if isinstance(version, bool) or version != ANALYSIS_VERSION:
             raise AnalysisFormatError(
                 f"unsupported analysis_version: {data.get('analysis_version')}"
             )
@@ -339,11 +342,14 @@ def load_analysis(folder: Path, with_events: bool = True) -> Analysis:
             events = _validate_events(
                 pd.read_parquet(folder / EVENTS_FILE), _frames_of_clip_around(folder)
             )
+        for key in ("package_version", "created_at", "label", "clip_fingerprint"):
+            if not isinstance(data[key], str):
+                raise AnalysisFormatError(f"{key} must be text")
         return Analysis(
-            package_version=str(data["package_version"]),
-            created_at=str(data["created_at"]),
-            label=str(data["label"]),
-            clip_fingerprint=str(data["clip_fingerprint"]),
+            package_version=data["package_version"],
+            created_at=data["created_at"],
+            label=data["label"],
+            clip_fingerprint=data["clip_fingerprint"],
             parameters=data["parameters"],
             results=data["results"],
             events=events,

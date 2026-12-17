@@ -77,7 +77,7 @@ rejects another `analysis_version` with
 `AnalysisFormatError`.
 
 `clip_fingerprint` is the SHA-256 of `match.json`, `frames.parquet` and, if present, `view.parquet`:
-for each file its name, its size and its bytes. The analysis is **outdated** if the clip's fingerprint now
+for each file its name and its bytes. The analysis is **outdated** if the clip's fingerprint now
 differs. The video, `boxes.parquet` and the other analyses are not part of it.
 
 `events.parquet` always exists and has these columns, in order. Zero rows are valid and keep every column.

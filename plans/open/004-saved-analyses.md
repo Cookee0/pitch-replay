@@ -87,7 +87,7 @@ definition or an acceptance check would have to change.
 
 ## Acceptance checks
 
-- [x] `pytest -q tests/test_analysis.py tests/test_cli.py` passes. Result: 91 passed after the first review. Whole `tools/check.py`: 550 passed, "All checks passed."
+- [x] `pytest -q tests/test_analysis.py tests/test_cli.py` passes. Result: 93 passed after the reviews. Whole `tools/check.py`: 561 passed, "All checks passed."
 - [x] On `build/demo`: `analyse`, `analyses` and `--show` work without the extract extra. Run with `cv2`, `torch`,
       `rfdetr`, `supervision`, `ultralytics` made unimportable: exit 0, listed as `current`, `--show` prints the JSON.
 - [x] Rename the source video of a clip: `analyse` still works. Copy of `build/tracking` with `source_video` set to a
@@ -106,7 +106,7 @@ Fill this in **while** working, not afterwards.
 - Started / finished: 2026-12-17 / 2026-12-17 (worktree `..\pitch-replay-worktrees\004-saved-analyses`, branch `plan/004-saved-analyses`, base 950afe0).
 - What was built: `analysis.py` (`EVENT_COLUMNS`, `empty_events`, `validate_events`, `clip_fingerprint`, `Analysis`,
   `run_analysis`, `save_analysis`, `load_analysis`, `list_analyses`, `safe_analysis_path`, `AnalysisFormatError`);
-  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 52 tests in
+  commands `analyse [--label] [--again NAME]` and `analyses [--show NAME]`; `stats` is untouched. 56 tests in
   `tests/test_analysis.py`, 20 new CLI tests. README, `docs/tracking-format.md`, INDEX.md updated.
 - Differences from the plan, and why: (1) `list_analyses` returns `AnalysisEntry` objects (name, analysis or error, outdated),
   so one broken folder is shown instead of stopping the list. (2) `safe_analysis_path` was added for the name check.
@@ -121,3 +121,13 @@ Fill this in **while** working, not afterwards.
 - Left open: One full CLI test run failed once with an empty output and could not be reproduced in 60+ reruns (M-013);
   the retry is a precaution, not a proven fix. `analyse` needs a clip folder, not a clip held only in memory. The
   events table is always empty until later plans fill it.
+- Review: `plan-reviewer` (Haiku; the plan does not touch the files that need Sonnet), 2 rounds, verdict
+  CHANGES NEEDED both times, so **not passed** and the status stays `in progress`.
+  Round 1 (2 blocking, fixed): M-013 said "fixed" for an unexplained failure (now open); a NaN in results raised
+  instead of becoming `null` (now `null`). Smaller findings fixed: events validated on load, missing
+  `events.parquet`, `analyses` on a non-clip folder, test counts, view-fingerprint test, import test, retry test.
+  Round 2 (2 blocking): (1) the fingerprint also hashed the file size, which the plan's definition does not say. Fixed:
+  the size is removed. (2) The unexplained one-off test failure (M-013) is unresolved: **needs the user's decision**.
+  Round 2 smaller findings fixed after the review, without a third review: `null` text values and a boolean version are
+  rejected on load; `list_analyses` events limitation documented. Not changed: M-014 (possession 0.0, `stats.py`
+  out of scope); POSIX rename onto an empty folder (an unlikely race).

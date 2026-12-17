@@ -256,7 +256,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Status: active
 - Plan: 004
 - Decision: `analyse` writes a new folder `CLIP/analyses/<UTC time>-<label>/` and never overwrites or deletes
-  one. Each analysis stores the SHA-256 of `match.json`, `frames.parquet` and `view.parquet` (name, size and
+  one. Each analysis stores the SHA-256 of `match.json`, `frames.parquet` and `view.parquet` (name and
   bytes of each). If the clip's value differs, the analysis is listed as `outdated` but kept. `--again NAME`
   makes a new analysis from the saved parameters; the old one stays. `analysis.json` does not name the video.
 - Reason: Numbers that were shown or shared must stay reproducible. `periods` rewrites `match.json` and

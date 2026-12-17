@@ -140,7 +140,7 @@ def test_fingerprint_changes_with_match_json(folder, clip):
     assert clip_fingerprint(folder) != before
 
 
-def test_fingerprint_changes_with_frames_and_view(folder, clip):
+def test_fingerprint_changes_with_frames(folder, clip):
     before = clip_fingerprint(folder)
     frames = clip.frames.copy()
     frames.loc[frames.index[0], "x"] += 1.0
@@ -314,6 +314,27 @@ def test_broken_files_are_rejected_as_format_errors(folder, clip, tmp_path):
         load_analysis(path)
     with pytest.raises(AnalysisFormatError):
         load_analysis(tmp_path / "missing")
+
+
+@pytest.mark.parametrize(
+    "key", ["clip_fingerprint", "created_at", "label", "package_version"]
+)
+def test_a_null_text_value_is_rejected(folder, clip, key):
+    path = save_analysis(run_analysis(clip), folder)
+    data = json.loads((path / "analysis.json").read_text(encoding="utf-8"))
+    data[key] = None
+    (path / "analysis.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AnalysisFormatError, match=key):
+        load_analysis(path)
+
+
+def test_a_boolean_version_is_rejected(folder, clip):
+    path = save_analysis(run_analysis(clip), folder)
+    data = json.loads((path / "analysis.json").read_text(encoding="utf-8"))
+    data["analysis_version"] = True
+    (path / "analysis.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AnalysisFormatError, match="analysis_version"):
+        load_analysis(path)
 
 
 def test_missing_keys_are_rejected(folder, clip):
