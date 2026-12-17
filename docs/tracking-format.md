@@ -52,6 +52,48 @@ rows: its frame index is built once at construction. Incompatible future
 schema changes will increment `format_version`; consumers must explicitly
 support that version before loading it.
 
+## Saved analyses
+
+`pitch-replay analyse` writes an analysis into the clip folder. Nothing in the clip itself is changed;
+`extract` replaces only its own four files, so `analyses/` survives a new extraction (and may then be
+outdated).
+
+```
+CLIP_FOLDER/analyses/20261217-203000-first-try/
+  analysis.json
+  events.parquet
+```
+
+The folder name is the UTC time `YYYYMMDD-HHMMSS`, then the label in lower case with only `a-z0-9-` (at
+most 40 characters; left out if nothing is left). If it exists, `-2`, `-3` ... is added. An analysis is
+written to a hidden `.tmp-*` folder first and renamed, so a failed write leaves no partial analysis; the
+reader ignores folders starting with a dot.
+
+`analysis.json` has, in this order: `analysis_version` (1), `package_version`, `created_at` (UTC,
+`YYYY-MM-DDTHH:MM:SSZ`), `label` (as typed, trimmed), `clip_fingerprint`, `parameters` (object; empty
+today, unknown names are rejected) and `results` (object; today `{"summary": ...}`, the output of
+`stats`). Unknown values are `null`, never `NaN`: a NaN or infinite number in `results` is written as `null`. A reader
+rejects another `analysis_version` with
+`AnalysisFormatError`.
+
+`clip_fingerprint` is the SHA-256 of `match.json`, `frames.parquet` and, if present, `view.parquet`:
+for each file its name and its bytes. The analysis is **outdated** if the clip's fingerprint now
+differs. The video, `boxes.parquet` and the other analyses are not part of it.
+
+`events.parquet` always exists and has these columns, in order. Zero rows are valid and keep every column.
+A reader checks the table with the same rules as the writer and rejects a missing file.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| event_id | int32 | Unique within the file |
+| type | string | Kind of event, not empty |
+| team | string, nullable | `home`, `away` or empty when unknown |
+| start_frame, end_frame | int32 | `0 <= start <= end < n_frames` |
+| x_start, y_start, x_end, y_end | float32, nullable | Metres, as in the frames table |
+| outcome | string, nullable | Free text of the event type |
+| source | string | `auto` or `manual` |
+| confidence | float32, nullable | 0 to 1 |
+
 HUD possession and pass counts are running totals up to and including the
 current frame; `stats.summary()` reports whole-clip totals. Possession share
 uses frames with known ownership as its denominator, or shows a dash if

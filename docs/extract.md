@@ -95,7 +95,7 @@ is slower than real time; timing depends on the machine and resolution.
 
 On CUDA the detector optimises the model for inference in half precision (`float16`) and
 converts each frame to floats on the GPU instead of the CPU (`RFDetrDetector`, plan 011,
-D-023). CPU and MPS stay as before. On an RTX 2080 with 1080p footage this ran at about 57
+D-024). CPU and MPS stay as before. On an RTX 2080 with 1080p footage this ran at about 57
 frames/s instead of 13 to 17, finding the same players and ball (`tools/bench_detect.py`
 prints the speed and the "same result" check for several settings). `RFDetrDetector(optimize=False)`
 returns to float32 and CPU conversion, `half=False` stays in float32. Lowering the resolution

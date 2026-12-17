@@ -71,7 +71,7 @@ definition or an acceptance check would have to change.
 - Checked on / at commit: 2026-12-17, base commit 950afe038cacb0d2163c4a9c37fd5de655854e9e. Depends on none.
   The only other worktree (010) holds research documents. Test baseline before the work: 484 passed,
   7 deselected, 0 failed. The worktree first had rfdetr 1.13.2; it was pinned to 1.7.1 like the lock file
-  and the measurements (M-012). torch 2.15.0+cu132.
+  and the measurements (M-015). torch 2.15.0+cu132.
 - Corrections made to this plan: none to the goal or definitions. Check 3 was relaxed with the user's
   approval, see "Real results". Step 3 needed no padding; step 6 was done because it gained more than 10%.
 
@@ -151,8 +151,8 @@ Fill this in **while** working, not afterwards.
   only 1.7.1 was checked. Not changed, because a range change touches the lock file and dependencies need the
   user's approval; listed under "Left open". The reviewer also ran `-m models` once by mistake; I ran it myself
   before (1 passed on CPU), so its result is not used as extra evidence.
-- Decisions added to docs/decisions.md: D-023.
-- Mistakes added to docs/mistakes.md: M-012 (new worktree ignores the lock file's versions).
+- Decisions added to docs/decisions.md: D-024.
+- Mistakes added to docs/mistakes.md: M-015 (new worktree ignores the lock file's versions).
 - INDEX.md updated: yes, `tools/bench_detect.py` is listed.
 - Left open: The lower bound `rfdetr>=1.4` was not checked against the new arguments; consider `>=1.7`. Float16 quantises box edges to about 1 px at 1080p; running only the backbone in float16 and the
   post-processing in float32 might remove that, and was not tried. MPS and CPU speed were not measured. The

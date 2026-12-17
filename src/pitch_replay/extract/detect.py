@@ -41,7 +41,7 @@ class RFDetrDetector:
     """RF-DETR people and ball detector.
 
     On CUDA the model is optimised for inference in half precision and the frames are converted
-    to floats on the GPU instead of the CPU (plan 011, D-023). ``batch`` defaults to 8 there and
+    to floats on the GPU instead of the CPU (plan 011, D-024). ``batch`` defaults to 8 there and
     to 4 elsewhere. ``optimize=False`` keeps the plain float32 model and CPU conversion;
     ``half=False`` optimises but stays in float32. CPU and MPS are never changed.
     """
