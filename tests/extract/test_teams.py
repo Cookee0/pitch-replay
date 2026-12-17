@@ -155,3 +155,31 @@ def test_colour_sampling_is_one_sequential_pass(tmp_path):
         reader = SequentialReader(r)
         assert not track_colours(boxes, reader, samples_per_track=3).empty
         assert reader.seen == list(range(20))
+
+
+def test_yellow_and_green_kits_are_not_mistaken_for_grass():
+    """Both hues fall inside the broad grass range; the turf beside them does not match."""
+
+    def bgr(hsv):
+        return cv2.cvtColor(np.uint8([[hsv]]), cv2.COLOR_HSV2BGR)[0, 0]
+
+    light, dark = (45, 170, 130), (45, 190, 100)
+    kits = {1: (30, 216, 232), 2: (88, 148, 76)}
+    image = np.zeros((200, 300, 3), np.uint8)
+    for x in range(0, 300, 40):  # mown stripes crossing the players
+        image[:, x : x + 40] = bgr(light if x % 80 else dark)
+    boxes = []
+    for tid, x in [(1, 65), (2, 185)]:
+        # The body fills only part of its box, so grass must still be removed.
+        cv2.rectangle(
+            image, (x + 9, 60), (x + 21, 120), tuple(map(int, bgr(kits[tid]))), -1
+        )
+        boxes.append((0, tid, x, 55, x + 30, 125))
+    tracks = pd.DataFrame(
+        boxes, columns=["frame", "track_id", "x1", "y1", "x2", "y2"]
+    )
+    colours = track_colours(tracks, [(0, image)]).set_index("track_id")
+    assert set(colours.index) == {1, 2}
+    for tid, hsv in kits.items():
+        expected = lab([int(v) for v in bgr(hsv)[::-1]])
+        assert np.linalg.norm(colours.loc[tid] - expected) < 5

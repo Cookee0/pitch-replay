@@ -9,6 +9,36 @@ from .calibration import grass_mask
 from .video import VideoReader
 
 
+TURF_DELTA_E = 18.0
+
+
+def _lab(bgr):
+    return cv2.cvtColor(bgr.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+
+
+def _turf_references(image, r):
+    """Median turf colour on each side of a player's lower body.
+
+    The grass hue range also covers yellow and green kits, so it only nominates
+    turf here; the torso is compared with the turf actually found.
+    """
+    h, w = image.shape[:2]
+    margin = max(4, int(0.5 * (r.x2 - r.x1)))
+    y1, y2 = max(0, int((r.y1 + r.y2) / 2)), min(h, int(np.ceil(r.y2)))
+    references = []
+    for x1, x2 in [
+        (int(r.x1) - margin, int(r.x1)),
+        (int(np.ceil(r.x2)), int(np.ceil(r.x2)) + margin),
+    ]:
+        strip = image[y1:y2, max(0, x1) : max(0, min(w, x2))]
+        if strip.size == 0:
+            continue
+        grass = grass_mask(strip) > 0
+        if grass.mean() >= 0.3:
+            references.append(np.median(_lab(strip)[grass], axis=0))
+    return references
+
+
 def track_colours(
     tracks: pd.DataFrame, reader: VideoReader, samples_per_track: int = 12
 ) -> pd.DataFrame:
@@ -35,10 +65,16 @@ def track_colours(
             crop = image[y1:y2, x1:x2]
             if crop.size == 0:
                 continue
-            keep = grass_mask(crop) == 0
+            lab = _lab(crop)
+            keep = np.ones(crop.shape[:2], bool)
+            for turf in _turf_references(image, r):
+                keep &= np.linalg.norm(lab - turf, axis=2) > TURF_DELTA_E
+            # Grass hues in the minority are blurred edges; in the majority, the kit.
+            other = keep & (grass_mask(crop) == 0)
+            if 2 * other.sum() >= keep.sum():
+                keep = other
             if keep.sum() < 2:
                 continue
-            lab = cv2.cvtColor(crop.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
             samples[tid].append(np.median(lab[keep], axis=0))
     return pd.DataFrame(
         [(t, *np.median(s, axis=0)) for t, s in samples.items() if s],
