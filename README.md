@@ -201,6 +201,22 @@ error; four-point fits and one-sided propagation report unknown error.
 Unusable segments distinguish camera-away shots from missing pitch mapping. [Extension examples](docs/extending.md)
 cover detectors, pitch mappers, stats and renderer layers.
 
+## Live streams
+
+`extract` also accepts `--detect-stride N` (detect every Nth frame, interpolate
+tracks between). `live` reads a stream instead of a file: detection runs while
+the stream arrives and the rest of extraction runs when it ends. Live mode
+needs `--pitch-weights`, because a keyframe calibration needs a finished video.
+
+```sh
+# OBS: Settings > Stream > Custom, Server srt://127.0.0.1:9000 (nothing leaves your PC)
+uv run --no-editable --extra extract pitch-replay live srt://127.0.0.1:9000 -o build/live --pitch-weights WEIGHTS.pt
+```
+
+Start the command first (it listens), then start streaming in OBS; Ctrl+C or
+`--max-seconds` ends the session. Detection is dropped, never queued, when it
+falls behind. The raw stream is saved as `build/live/live-recording.mp4`.
+
 ## Licence and troubleshooting
 
 The project is MIT. Neither the default nor extract install imports a GPL/AGPL

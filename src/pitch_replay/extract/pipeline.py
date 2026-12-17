@@ -1,9 +1,11 @@
 """Extraction orchestration; only the Clip contract crosses into the viewer."""
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass, asdict, is_dataclass
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import tempfile
 import shutil
@@ -37,6 +39,10 @@ class ExtractConfig:
     mapper: PitchMapper | None = None
     cache_dir: Path | None = None
     home_attacks: str | None = None
+    # Detect only frames with frame % detect_stride == 0; tracks are interpolated.
+    detect_stride: int = 1
+    # Detections already made (e.g. live) for this video's frame numbers.
+    detections: pd.DataFrame | None = None
 
 
 def _settings(value):
@@ -115,10 +121,25 @@ def mapping_segments(mappings, shots):
     return result
 
 
+@contextmanager
+def _replacing(path):
+    """Yield a closed temporary path, then move it over path on success.
+
+    Windows can neither reopen nor rename a file NamedTemporaryFile holds open.
+    """
+    fd, name = tempfile.mkstemp(dir=path.parent, suffix=path.suffix)
+    os.close(fd)
+    temporary = Path(name)
+    try:
+        yield temporary
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _atomic_parquet(df, path):
-    with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".parquet") as f:
-        df.to_parquet(f.name, index=False)
-        Path(f.name).replace(path)
+    with _replacing(path) as temporary:
+        df.to_parquet(temporary, index=False)
 
 
 def run_extract(
@@ -136,6 +157,9 @@ def run_extract(
         Path(config.cache_dir) if config.cache_dir is not None else out_dir / ".cache"
     )
     cache.mkdir(parents=True, exist_ok=True)
+    stride = config.detect_stride
+    if stride < 1:
+        raise ValueError("detect_stride must be positive")
     timings = {}
     with VideoReader(video, config.start_s, config.end_s) as reader:
         n, fps = reader.info.n_frames, reader.info.fps
@@ -174,11 +198,24 @@ def run_extract(
             else RFDetrDetector(device=config.device)
         )
         detect_key = _key(
-            source, detector, shots, Path(__file__).with_name("detect.py").read_text()
+            source,
+            detector,
+            shots,
+            Path(__file__).with_name("detect.py").read_text(),
+            *([stride] if stride > 1 else []),
         )
         det_path = cache / f"detections-{detect_key}.parquet"
 
         def detections():
+            if config.detections is not None:
+                usable = np.zeros(n, dtype=bool)
+                for s in shots:
+                    if s.usable:
+                        usable[s.start_frame : s.end_frame + 1] = True
+                given = config.detections
+                return given.loc[
+                    given.frame.between(0, n - 1) & usable[given.frame.clip(0, n - 1)]
+                ].reset_index(drop=True)
             if det_path.exists():
                 return pd.read_parquet(det_path)
             frames = (
@@ -186,13 +223,14 @@ def run_extract(
                 for s in shots
                 if s.usable
                 for f in range(s.start_frame, s.end_frame + 1)
+                if f % stride == 0
             )
             result = detector.detect(frames)
             _atomic_parquet(result, det_path)
             return result
 
         dets = stage("detections", detections)
-        tracks = stage("people tracks", lambda: track_people(dets, fps, shots))
+        tracks = stage("people tracks", lambda: track_people(dets, fps, shots, stride))
         if isinstance(mapper, KeyframeFlowMapper):
             mapper.boxes = tracks
         mapping_key = _key(
@@ -231,9 +269,9 @@ def run_extract(
                     result[f].segment_id = sid
                     if not s.usable or result[f].H is None:
                         result[f] = FrameMapping(None, float("inf"), False, sid)
-            with tempfile.NamedTemporaryFile(dir=cache, suffix=".npz") as file:
+            with _replacing(map_path) as temporary:
                 np.savez(
-                    file.name,
+                    temporary,
                     H=np.array(
                         [
                             m.H if m.H is not None else np.full((3, 3), np.nan)
@@ -244,7 +282,6 @@ def run_extract(
                     usable=np.array([m.usable for m in result]),
                     sid=np.array([m.segment_id for m in result]),
                 )
-                Path(file.name).replace(map_path)
             return result
 
         mappings = stage("pitch mapping", mapping)

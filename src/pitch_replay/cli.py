@@ -89,7 +89,58 @@ def _parser():
             )
             p.add_argument("--no-cache", action="store_true")
             p.add_argument("--home-attacks", choices=["left", "right"])
+            p.add_argument(
+                "--detect-stride",
+                type=int,
+                default=1,
+                help="detect every Nth frame and interpolate tracks between",
+            )
+
+    live = sub.add_parser(
+        "live",
+        help="detect a live stream (e.g. OBS over SRT) as it arrives, then extract",
+    )
+    live.add_argument(
+        "url", help="srt://127.0.0.1:9000 (OBS connects), rtmp://, rtsp://, http://"
+    )
+    live.add_argument("-o", type=Path, required=True)
+    live.add_argument("--pitch-weights", type=Path, required=True)
+    live.add_argument("--detect-stride", type=int, default=2)
+    live.add_argument("--max-seconds", type=float)
+    live.add_argument("--model-size", default="nano")
+    live.add_argument("--resolution", type=int, default=768)
+    live.add_argument(
+        "--device", choices=["auto", "mps", "cuda", "cpu"], default="auto"
+    )
+    live.add_argument("--home-attacks", choices=["left", "right"])
     return parser
+
+
+def _live_command(args):
+    from .extract import require_extract
+
+    require_extract()
+    from .extract.auto_pitch import KeypointModelMapper
+    from .extract.detect import RFDetrDetector
+    from .extract.live import run_live
+    from .extract.pipeline import ExtractConfig
+
+    if args.detect_stride < 1:
+        raise ValueError("--detect-stride must be positive")
+    cfg = ExtractConfig(
+        device=args.device,
+        detector=RFDetrDetector(args.model_size, args.resolution, args.device),
+        mapper=KeypointModelMapper(args.pitch_weights, args.device),
+        home_attacks=args.home_attacks,
+        detect_stride=args.detect_stride,
+    )
+    run_live(
+        args.url,
+        args.o,
+        cfg,
+        args.max_seconds,
+        status=lambda m: print(m, flush=True),
+    )
 
 
 def _extract_command(args):
@@ -139,6 +190,7 @@ def _extract_command(args):
         detector,
         mapper,
         home_attacks=args.home_attacks,
+        detect_stride=args.detect_stride,
     )
 
     def progress(stage, i, n):
@@ -179,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command in ("calibrate", "extract"):
             _extract_command(args)
+        elif args.command == "live":
+            _live_command(args)
         else:
             dimensions = (
                 _size(args.size or ("3840x1080" if args.side_by_side else "1920x1080"))

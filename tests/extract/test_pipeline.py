@@ -320,3 +320,33 @@ def test_whole_track_bounds_use_uncensored_projection(setup, monkeypatch):
     cfg.mapper = Mapper()
     clip = run_extract(p, out, cfg)
     assert clip.frames.loc[clip.frames.role.ne("ball")].empty
+
+
+def test_detect_stride_runs_detector_on_every_nth_frame(setup):
+    _, p, b, cfg, out = setup
+    seen = []
+    inner = cfg.detector
+
+    class Spy:
+        def detect(self, frames):
+            frames = list(frames)
+            seen.extend(f for f, _ in frames)
+            return inner.detect(frames)
+
+    cfg.detector, cfg.detect_stride = Spy(), 2
+    run_extract(p, out, cfg)
+    assert seen and all(f % 2 == 0 for f in seen)
+    assert (out / "frames.parquet").exists() or any(out.glob("*.parquet"))
+
+
+def test_supplied_detections_skip_the_detector(setup):
+    _, p, b, cfg, out = setup
+    cfg.detections = cfg.detector.detect((f, None) for f in range(61))
+
+    class Boom:
+        def detect(self, frames):
+            raise AssertionError("detector must not run")
+
+    cfg.detector = Boom()
+    clip = run_extract(p, out, cfg)
+    assert clip.frames.loc[clip.frames.role == "home", "track_id"].nunique() >= 9

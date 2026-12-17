@@ -42,3 +42,21 @@ def test_empty_frame_does_not_reset_tracker():
         [(f, 10, 10, 25, 50, 0.95, "person") for f in [0, 1, 3, 4]], columns=DET_COLUMNS
     )
     assert track_people(det, 10, [Segment(0, 4, True)]).track_id.nunique() == 1
+
+
+def test_stride_tracks_every_nth_frame_and_interpolates_between():
+    det = pd.DataFrame(
+        [(f, 10 + f, 10, 25 + f, 50, 0.9, "person") for f in range(0, 10, 2)],
+        columns=DET_COLUMNS,
+    )
+    out = track_people(det, 10, [Segment(0, 9, True)], stride=2)
+    assert out.track_id.nunique() == 1
+    assert list(out.frame) == list(range(9))
+    assert out.x1.tolist() == [10 + f for f in range(9)]
+
+
+def test_stride_must_be_positive():
+    import pytest
+
+    with pytest.raises(ValueError):
+        track_people(pd.DataFrame(columns=DET_COLUMNS), 10, [], stride=0)
