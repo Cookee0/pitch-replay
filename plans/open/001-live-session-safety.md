@@ -1,6 +1,6 @@
 # 001: Live session safety
 
-- Status: not started
+- Status: in progress
 - Depends on: nothing open. The live streaming work is finished and committed (f831a07).
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -59,16 +59,21 @@ live/
 
 Do this before changing any code, and write the result here.
 
-- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
-- [ ] The files and functions named in this plan exist and work as described in "Background".
-- [ ] No other agent is changing the same files.
-- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+- [x] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [x] The files and functions named in this plan exist and work as described in "Background".
+- [x] No other agent is changing the same files.
+- [x] The steps still lead to the goal, and every acceptance check can be carried out.
 
 You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
 definition or an acceptance check would have to change.
 
-- Checked on / at commit:
-- Corrections made to this plan:
+- Checked on / at commit: 2026-12-17, base commit 9f7e198 (main, clean).
+- Corrections made to this plan: none needed. Checked: `run_live`, `LiveSource.frames(timeout_s=30.0)`,
+  `_remux`, `live-recording.ts` and the `--pitch-weights` requirement are as described. `config.detections`
+  is filtered but never cached (`pipeline.py`, `detections()`). `tests/extract/test_live.py` does not
+  exist. The only other worktree (`016-ci-pipeline`) is already merged and does not touch these files.
+  Test baseline before the work: 375 passed, 0 failed, 7 deselected (AGENTS.md says 377; cause of the
+  difference not established, not part of this plan).
 
 ## Steps
 

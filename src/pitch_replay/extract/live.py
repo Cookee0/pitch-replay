@@ -14,11 +14,28 @@ from collections import deque
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 import pandas as pd
 
-from .detect import DET_COLUMNS
+from .live_store import LiveStore
+
+
+def safe_url(url: str) -> str:
+    """The URL without credentials, query and path: those can hold a stream key."""
+    if "://" not in url:
+        return url
+    parts = urlsplit(url)
+    host = parts.netloc.rpartition("@")[2]
+    return f"{parts.scheme}://{host}" + ("/..." if parts.path.strip("/") else "")
+
+
+def redact(text: str, url: str) -> str:
+    """Replace the stream URL, as typed or as FFmpeg prints it, with its safe form."""
+    for secret in sorted({stream_url(url), url}, key=len, reverse=True):
+        text = text.replace(secret, safe_url(url))
+    return text
 
 
 def stream_url(url: str) -> str:
@@ -61,6 +78,7 @@ class LiveSource:
         self._ended = False
         self._error: str | None = None
         self._stop = threading.Event()
+        self._secret_url = url
         self._stderr: list[str] = []
         self._header = threading.Event()
         self.width = self.height = 0
@@ -74,7 +92,7 @@ class LiveSource:
             command += ["-map", "0:v:0", "-c", "copy", "-f", "mpegts", str(record_to)]
         self._process = subprocess.Popen(
             command,
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE,  # "q" lets FFmpeg finish the recording
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             bufsize=0,
@@ -83,14 +101,14 @@ class LiveSource:
         if not self._header.wait(open_timeout_s) or not self.width:
             self.close()
             raise ValueError(
-                f"No video stream from {url} after {open_timeout_s:g}s"
+                f"No video stream from {safe_url(url)} after {open_timeout_s:g}s"
                 + (f": {self._stderr[-1]}" if self._stderr else "")
             )
         threading.Thread(target=self._read_frames, daemon=True).start()
 
     def _read_stderr(self):
         for raw in iter(self._process.stderr.readline, b""):
-            line = raw.decode(errors="replace").strip()
+            line = redact(raw.decode(errors="replace").strip(), self._secret_url)
             self._stderr.append(line)
             if not self._header.is_set() and "Video:" in line and "Stream #0" in line:
                 size = re.search(r"[, ](\d{2,5})x(\d{2,5})[, \[]", line)
@@ -150,6 +168,24 @@ class LiveSource:
                 item = self._queue.popleft()
             yield item
 
+    @property
+    def ended(self) -> bool:
+        return self._ended
+
+    def stop(self, timeout_s: float = 10.0):
+        """Ask FFmpeg to finish and keep counting frames until its output ends.
+
+        Killing it instead would cut the recording at a different frame than the
+        count, and the two numbers would differ for no real reason.
+        """
+        try:
+            self._process.stdin.write(b"q")
+            self._process.stdin.flush()
+        except (OSError, ValueError):
+            pass
+        with self._cond:
+            self._cond.wait_for(lambda: self._ended, timeout_s)
+
     def close(self):
         self._stop.set()
         if self._process.poll() is None:
@@ -158,7 +194,7 @@ class LiveSource:
                 self._process.wait(5)
             except subprocess.TimeoutExpired:
                 self._process.kill()
-        for stream in (self._process.stdout, self._process.stderr):
+        for stream in (self._process.stdin, self._process.stdout, self._process.stderr):
             if stream:
                 stream.close()
 
@@ -187,13 +223,17 @@ def run_live(
     config,
     max_seconds: float | None = None,
     status: Callable[[str], None] | None = None,
+    chunk_seconds: float = 30.0,
+    stall_timeout_s: float = 30.0,
 ):
-    """Detect a live stream as it arrives, then extract from the recording.
+    """Detect a live stream as it arrives and save the detections as it goes.
 
     Detection (the slow stage) keeps pace with the stream by running on every
     ``config.detect_stride``-th frame and dropping the oldest backlog when it
-    still falls behind. Mapping, roles and clean-up run once the stream ends
-    (or after ``max_seconds`` / Ctrl+C), on the recorded copy.
+    still falls behind. Every ``chunk_seconds`` the detections are written to
+    the session folder ``out_dir/live``, so a crash loses at most one chunk.
+    Mapping, roles and clean-up run once the stream ends (or after
+    ``max_seconds`` / Ctrl+C), on the recorded copy.
     """
     import imageio_ffmpeg
 
@@ -202,64 +242,82 @@ def run_live(
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    recording = out_dir / "live-recording.ts"
+    session = out_dir / "live"
+    if LiveStore.has_parts(session):
+        raise FileExistsError(f"{session} already holds a live session")
     detector = config.detector or RFDetrDetector(device=config.device)
     stride = config.detect_stride
     batch = max(1, getattr(detector, "batch", 4))
-    rows, pending = [], []
     if status:
         status("loading detector")
     # Load weights and warm the GPU before the stream opens, or the first
     # batch stalls long enough to overflow the buffer.
     blank = np.zeros((720, 1280, 3), np.uint8)
     detector.detect([(i, blank) for i in range(batch)])
-    source = LiveSource(url, recording, stride, buffer=2 * batch)
-    started = time.perf_counter()
+    store = LiveStore.create(session, stride)
+    state, source = "failed", None
+    rows, pending = [], []
 
-    def flush():
-        result = detector.detect(pending)
-        rows.append(result)
-        source.stats.detected += len(pending)
-        pending.clear()
+    def save_chunk():
+        if rows:
+            store.append(pd.concat(rows, ignore_index=True))
+            rows.clear()
+        store.update(source.stats)
 
     try:
+        source = LiveSource(
+            url, store.recording(store.next_part), stride, buffer=2 * batch
+        )
+        store.start_part(source.width, source.height, source.fps)
+        started = last = last_chunk = time.perf_counter()
         if status:
             status(
-                f"receiving {source.width}x{source.height} @ {source.fps:g} fps; "
-                f"detecting every {stride} frame(s); Ctrl+C to finish"
+                f"receiving {source.width}x{source.height} @ {source.fps:g} fps "
+                f"from {safe_url(url)}; detecting every {stride} frame(s); "
+                "Ctrl+C to finish"
             )
-        last = started
-        for item in source.frames(timeout_s=30.0):
-            pending.append(item)
-            if len(pending) >= batch:
-                flush()
-            now = time.perf_counter()
-            if status and now - last >= 5:
-                s = source.stats
-                status(
-                    f"{s.received} frames in, {s.detected} detected, "
-                    f"{s.dropped} dropped, {now - started:.0f}s"
-                )
-                last = now
-            if max_seconds is not None and now - started >= max_seconds:
-                break
-        if pending:
-            flush()
-    except KeyboardInterrupt:
-        if status:
-            status("stopping")
+        try:
+            for item in source.frames(timeout_s=stall_timeout_s):
+                pending.append(item)
+                if len(pending) >= batch:
+                    rows.append(detector.detect(pending))
+                    source.stats.detected += len(pending)
+                    pending.clear()
+                now = time.perf_counter()
+                if now - last_chunk >= chunk_seconds:
+                    save_chunk()
+                    last_chunk = now
+                if status and now - last >= 5:
+                    s = source.stats
+                    status(
+                        f"{s.received} frames in, {s.detected} detected, "
+                        f"{s.dropped} dropped, {now - started:.0f}s"
+                    )
+                    last = now
+                if max_seconds is not None and now - started >= max_seconds:
+                    break
+            if pending:
+                rows.append(detector.detect(pending))
+                source.stats.detected += len(pending)
+                pending.clear()
+        except KeyboardInterrupt:
+            if status:
+                status("stopping")
+        state = "complete"
     finally:
-        source.close()
+        if source is not None:
+            try:
+                source.stop()
+            finally:
+                source.close()
+            save_chunk()
+        store.finish(state)
     stats = source.stats
     if not stats.received:
         raise ValueError("The stream delivered no frames")
-    dets = (
-        pd.concat([r for r in rows if len(r)], ignore_index=True)
-        if any(len(r) for r in rows)
-        else pd.DataFrame(columns=DET_COLUMNS)
-    )
-    video = out_dir / "live-recording.mp4"
-    _remux(recording, video, imageio_ffmpeg.get_ffmpeg_exe())
+    dets = store.load_detections(1)
+    video = store.part_dir(1) / "recording.mp4"
+    _remux(store.recording(1), video, imageio_ffmpeg.get_ffmpeg_exe())
     if status:
         status(
             f"stream ended: {stats.received} frames, {stats.detected} detected, "
