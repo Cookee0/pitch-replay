@@ -1,17 +1,17 @@
-from pathlib import Path
 import os
 import sys
 import textwrap
 import tomllib
+from pathlib import Path
 
 import imageio_ffmpeg
 import pytest
+from test_tracking import meta, rows
 
 from pitch_replay.export import render_video
 from pitch_replay.renderer import RenderOptions
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Clip
-from test_tracking import meta, rows
 
 
 def opts(**kwargs):
@@ -27,7 +27,9 @@ def fake_ffmpeg(folder, code):
         starter.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
     else:
         starter = folder / "fake-ffmpeg"
-        starter.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8")
+        starter.write_text(
+            f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8"
+        )
         starter.chmod(0o755)
     return starter
 

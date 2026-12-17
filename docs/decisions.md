@@ -114,7 +114,7 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 
 ## D-011: Time limits are opt-in, and GitHub runs the base tests
 - Date: 2026-12-17
-- Status: active
+- Status: active; the part about extraction tests is replaced by D-013
 - Plan: 014
 - Decision: Tests with a time limit have the marker `slow` and do not run by default. GitHub Actions
   runs the base tests on Windows and Ubuntu for every push and pull request.
@@ -135,3 +135,14 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   not hold all detections only in memory (mistake M-004).
 - Rejected: Analysis only after the stream (D-001). The user does not accept it. Showing only raw
   detections live, because zones and statistics are the point of the live view.
+## D-013: Ruff and the CI pipeline
+- Date: 2026-12-17
+- Status: active
+- Plan: 016
+- Decision: Ruff checks formatting and likely errors. It is pinned to 0.17.x, because a new minor version
+  may format differently. GitHub also runs the extraction tests, on Ubuntu with torch for the CPU.
+  `tools/check.py` defines the checks once for the PC and for GitHub.
+- Reason: Nothing enforced the format, and 6 of 94 files had already drifted. CPU torch avoids gigabytes of
+  CUDA files.
+- Rejected: Many more lint rules, because they produce noise. Rule B905 (`zip` without `strict`), because
+  each case needs its own decision. A GPU test on GitHub, because the free machines have no GPU.

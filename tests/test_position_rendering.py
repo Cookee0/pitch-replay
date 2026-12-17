@@ -1,14 +1,16 @@
 from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
 import skia
-from pitch_replay import cli
-from pitch_replay.renderer import Renderer, RenderOptions
-from pitch_replay.tracking import Clip, save_clip
 from test_position_stats import layout
 from test_stats import point
 from test_tracking import meta, rows
+
+from pitch_replay import cli
+from pitch_replay.renderer import Renderer, RenderOptions
+from pitch_replay.tracking import Clip, save_clip
 
 
 def pixel(renderer, image, x, y, opts):

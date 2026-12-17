@@ -149,6 +149,7 @@ def test_skillcorner_extrapolated_players_and_ball_are_not_measurements(
     tmp_path, monkeypatch
 ):
     import json
+
     from kloppy import skillcorner
 
     dataset = tiny_dataset()
@@ -175,8 +176,9 @@ def test_skillcorner_extrapolated_players_and_ball_are_not_measurements(
     monkeypatch.setenv("PITCH_REPLAY_CACHE", str(tmp_path / "chosen"))
 
     def load(**kwargs):
-        from kloppy.config import get_config
         from pathlib import Path
+
+        from kloppy.config import get_config
 
         cache = Path(get_config("cache"))
         cache.mkdir(parents=True, exist_ok=True)
@@ -260,6 +262,7 @@ def test_network_download_uses_empty_cache(tmp_path, monkeypatch):
 
 def test_import_cache_published_atomically_after_interruption(tmp_path, monkeypatch):
     from kloppy import metrica
+
     from pitch_replay import importers
     from pitch_replay.tracking import save_clip
 
@@ -283,6 +286,7 @@ def test_import_cache_published_atomically_after_interruption(tmp_path, monkeypa
 
 def test_import_cache_key_includes_package_version(tmp_path, monkeypatch):
     from kloppy import metrica
+
     from pitch_replay import importers
 
     monkeypatch.setenv("PITCH_REPLAY_CACHE", str(tmp_path))
@@ -325,9 +329,11 @@ def test_skillcorner_flags_from_loader_skip_raw_restore(tmp_path, monkeypatch):
 
 def test_old_import_cache_without_direction_is_invalidated(tmp_path, monkeypatch):
     from hashlib import sha256
+
+    from kloppy import metrica
+
     from pitch_replay import __version__
     from pitch_replay.tracking import save_clip
-    from kloppy import metrica
 
     monkeypatch.setenv("PITCH_REPLAY_CACHE", str(tmp_path))
     old_key = sha256(f"{__version__}:metrica:1:0.0:60.0".encode()).hexdigest()[:24]

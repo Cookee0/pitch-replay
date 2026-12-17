@@ -2,9 +2,9 @@
 
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 from kloppy.exceptions import KloppyError
 
@@ -159,10 +159,10 @@ def _extract_command(args):
             _run_calibrate(reader, args.o, args.every)
             return
     fps = reader.info.fps
-    from .extract.calibration import load_calibration, KeyframeFlowMapper
     from .extract.auto_pitch import KeypointModelMapper
+    from .extract.calibration import KeyframeFlowMapper, load_calibration
     from .extract.detect import RFDetrDetector, UltralyticsDetector
-    from .extract.pipeline import run_extract, ExtractConfig
+    from .extract.pipeline import ExtractConfig, run_extract
 
     mapper = (
         KeyframeFlowMapper(load_calibration(args.calibration))

@@ -1,9 +1,10 @@
 import cv2
 import numpy as np
+from synthetic_broadcast import make_broadcast
+
 from pitch_replay.extract.shots import find_segments
 from pitch_replay.extract.video import VideoReader
 from pitch_replay.synthetic import synthetic_clip
-from synthetic_broadcast import make_broadcast
 
 
 def source(tmp_path, seconds=6, grey=None):

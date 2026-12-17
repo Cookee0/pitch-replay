@@ -29,6 +29,7 @@ Versions below are the tested environment; `uv.lock` captures resolution. This i
 | pytest | 9.2.0 | MIT |
 | python-dateutil | 4.0.0 | BSD-3-Clause |
 | pytz | 2026.6 | MIT |
+| ruff | 0.17.7 | MIT |
 | skia-python | 144.1 | BSD-3-Clause |
 | sortedcontainers | 2.4.0 | Apache 2.0 |
 | typing_extensions | 4.16.0 | PSF-2.0 |

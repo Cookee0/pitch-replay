@@ -4,11 +4,11 @@ import time
 import numpy as np
 import pandas as pd
 import pytest
+from test_tracking import meta, rows
 
 from pitch_replay.renderer import Renderer, RenderOptions
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Clip, Segment
-from test_tracking import meta, rows
 
 
 def single(observed=True):
@@ -220,6 +220,7 @@ def test_zero_frame_clip_is_not_camera_away(monkeypatch):
 
 def test_fonts_try_portable_fallbacks(monkeypatch):
     from types import SimpleNamespace
+
     import skia
 
     make = skia.Typeface.MakeFromName
@@ -288,7 +289,7 @@ def test_hud_running_totals_inclusive_and_seekable(monkeypatch):
 
 
 def test_dark_kits_are_readable_and_similar_teams_distinct():
-    from pitch_replay.colours import display_colours, contrast, delta_e
+    from pitch_replay.colours import contrast, delta_e, display_colours
 
     for home, away in [
         ("#1E2850", "#22264C"),

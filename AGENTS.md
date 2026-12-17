@@ -54,9 +54,19 @@ uv run --no-editable pitch-replay demo --offline --no-view -o build/demo
 uv run --no-editable pitch-replay stats build/demo
 ```
 
+### One command for all checks
+
+```powershell
+.\.venv\Scripts\python.exe tools/check.py          # lint, format, plans, lock file, tests
+.\.venv\Scripts\python.exe tools/check.py --fix    # also repairs what Ruff can
+```
+
+GitHub runs the same checks for every push. Ruff formats the code and finds likely errors; its rules are in
+`pyproject.toml`. Do not switch off a rule or add `# noqa` without a reason in the same line or plan.
+
 ### Test baseline
 
-Windows development PC, 2026-12-17: **370 passed, 0 failed**, 7 deselected. A red test is a real problem.
+Windows development PC, 2026-12-17: **377 passed, 0 failed**, 7 deselected. A red test is a real problem.
 
 Time limits are not part of the normal run. `pytest -m slow` runs them; use an idle PC. On the same day
 4 of 5 failed: three `test_frame_time_budget` cases and
@@ -148,7 +158,7 @@ A passed review does not replace the user's look at pictures, video or statistic
 
 - [ ] The section "Check this plan first" was filled in before the work started.
 - [ ] Every acceptance check in the plan was run, and its real result is in the plan.
-- [ ] The whole test suite shows no new failures.
+- [ ] `tools/check.py` ends with "All checks passed."
 - [ ] User-facing documentation matches the behaviour: README.md, `docs/`.
 - [ ] The independent review has the verdict PASS and is recorded in the plan.
 - [ ] The plan's outcomes section is filled in and its status is `done`.

@@ -4,16 +4,17 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+from pitch_replay.extract.calibration import Calibration, Keyframe, KeyframeFlowMapper
 from pitch_replay.extract.homography import (
+    CalibrationError,
     fit_homography,
     project,
     unproject,
-    CalibrationError,
 )
-from pitch_replay.extract.calibration import Calibration, Keyframe, KeyframeFlowMapper
 from pitch_replay.extract.pitch_model import LANDMARKS as L
-from pitch_replay.tracking import Segment
 from pitch_replay.extract.video import VideoInfo
+from pitch_replay.tracking import Segment
 
 CAM = np.array([[16.0, 2.0, 960.0], [0.0, 9.0, 560.0], [0.0, 0.004, 1.0]])
 H = np.linalg.inv(CAM)

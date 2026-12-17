@@ -1,6 +1,7 @@
 """Display-only kit adjustments; the measured kit colours remain in metadata."""
 
 import colorsys
+
 import numpy as np
 
 PITCH_COLOURS = ("#183D35", "#1C443B")

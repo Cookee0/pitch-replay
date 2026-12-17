@@ -45,6 +45,7 @@ Numbers have three digits and are never reused. New plans start from
 - [013 Ultralytics fallback](plans/013-ultralytics-fallback.md)
 - [014 Reliable tests and checks](plans/014-reliable-checks.md)
 - [015 Reference set](plans/015-reference-set.md)
+- [016 CI pipeline](plans/016-ci-pipeline.md)
 
 ## Folders
 
@@ -54,7 +55,8 @@ Numbers have three digits and are never reused. New plans start from
 - `docs/`: documentation. `docs/images/`: README pictures.
 - `plans/`: numbered implementation plans.
 - `tools/`: helper scripts for development. `plans.py` lists all plans with status and dependencies.
-- `.github/workflows/`: `tests.yml` runs the base tests on GitHub for every push and pull request.
+  `check.py` runs the same checks as GitHub; use it before every review.
+- `.github/workflows/`: `tests.yml` checks lint, formatting, plans, lock file and all tests on GitHub.
 - `.claude/agents/`: subagents for Claude Code. `plan-reviewer.md` reviews every finished plan.
 - `build/`: ignored local outputs and experiments. May be missing.
 - `demo-video/`: local demo footage. MP4 files are ignored; never commit footage.

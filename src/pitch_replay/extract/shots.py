@@ -2,9 +2,10 @@
 
 import cv2
 import numpy as np
+
 from ..tracking import Segment
+from .calibration import camera_motion, grass_mask
 from .video import VideoReader
-from .calibration import grass_mask, camera_motion
 
 
 def find_segments(

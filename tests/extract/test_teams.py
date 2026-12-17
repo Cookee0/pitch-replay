@@ -1,10 +1,11 @@
 import cv2
 import numpy as np
 import pandas as pd
+from synthetic_broadcast import make_broadcast
+
 from pitch_replay.extract.teams import assign_roles, track_colours
 from pitch_replay.extract.video import VideoReader
 from pitch_replay.synthetic import synthetic_clip
-from synthetic_broadcast import make_broadcast
 from pitch_replay.tracking import DEFAULT_TEAM_COLOURS
 
 
@@ -175,9 +176,7 @@ def test_yellow_and_green_kits_are_not_mistaken_for_grass():
             image, (x + 9, 60), (x + 21, 120), tuple(map(int, bgr(kits[tid]))), -1
         )
         boxes.append((0, tid, x, 55, x + 30, 125))
-    tracks = pd.DataFrame(
-        boxes, columns=["frame", "track_id", "x1", "y1", "x2", "y2"]
-    )
+    tracks = pd.DataFrame(boxes, columns=["frame", "track_id", "x1", "y1", "x2", "y2"])
     colours = track_colours(tracks, [(0, image)]).set_index("track_id")
     assert set(colours.index) == {1, 2}
     for tid, hsv in kits.items():

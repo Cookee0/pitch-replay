@@ -1,20 +1,22 @@
 """Pygame click tool; all editing state is usable without a display."""
 
+import os
 from copy import deepcopy
 from pathlib import Path
-import os
+
 import cv2
 import numpy as np
-from .video import VideoInfo, VideoReader
-from .pitch_model import LANDMARKS, landmarks
+
 from .calibration import (
     Calibration,
     Keyframe,
+    camera_motion,
     load_calibration,
     save_calibration,
-    camera_motion,
 )
-from .homography import CalibrationError, fit_homography, unproject, project
+from .homography import CalibrationError, fit_homography, project, unproject
+from .pitch_model import LANDMARKS, landmarks
+from .video import VideoInfo, VideoReader
 
 
 def canonical_landmarks(table=LANDMARKS):

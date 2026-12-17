@@ -3,6 +3,7 @@
 import cv2
 import numpy as np
 import pandas as pd
+
 from pitch_replay.extract.homography import unproject
 
 
@@ -31,7 +32,7 @@ def make_broadcast(clip, path, size=(960, 540), pan=True, partial_pitch=False):
             hs.append(H)
             image = np.full((h, w, 3), (42, 118, 39), np.uint8)
 
-            def line(points, closed=False):
+            def line(points, closed=False, H=H, image=image):
                 px = unproject(H, np.array(points)).round().astype("int32")
                 cv2.polylines(image, [px], closed, (225, 235, 225), 2, cv2.LINE_AA)
 

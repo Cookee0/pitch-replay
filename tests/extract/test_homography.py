@@ -1,10 +1,11 @@
 import numpy as np
 import pytest
+
 from pitch_replay.extract.homography import (
+    CalibrationError,
     fit_homography,
     project,
     unproject,
-    CalibrationError,
 )
 
 P = np.array(

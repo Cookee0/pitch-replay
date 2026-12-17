@@ -1,8 +1,10 @@
 """Publication faults must preserve the last completed output (review item 21)."""
 
-from pathlib import Path
 import shutil
+from pathlib import Path
+
 import pytest
+
 from pitch_replay.extract.pipeline import _publish_artifacts
 
 NAMES = ("match.json", "frames.parquet", "boxes.parquet")

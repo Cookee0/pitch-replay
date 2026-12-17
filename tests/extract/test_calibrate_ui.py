@@ -1,11 +1,12 @@
 import numpy as np
 import pytest
-from pitch_replay.extract.calibrate_ui import CalibrationSession, run_calibrate
-from pitch_replay.extract.video import VideoInfo
-from pitch_replay.extract.calibration import save_calibration, load_calibration
-from pitch_replay.extract.pitch_model import LANDMARKS
-from pitch_replay.synthetic import synthetic_clip
 from synthetic_broadcast import make_broadcast
+
+from pitch_replay.extract.calibrate_ui import CalibrationSession, run_calibrate
+from pitch_replay.extract.calibration import load_calibration, save_calibration
+from pitch_replay.extract.pitch_model import LANDMARKS
+from pitch_replay.extract.video import VideoInfo
+from pitch_replay.synthetic import synthetic_clip
 
 
 @pytest.fixture
@@ -74,9 +75,10 @@ def test_window_smoke(tmp_path, monkeypatch):
 
 
 def test_window_resume_source_coordinates(tmp_path, monkeypatch):
+    from test_calibration import calibration
+
     from pitch_replay.extract.calibrate_ui import _run_calibrate
     from pitch_replay.extract.video import VideoReader
-    from test_calibration import calibration
 
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     path = tmp_path / "pan.mp4"

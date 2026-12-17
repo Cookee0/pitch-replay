@@ -1,33 +1,35 @@
 """Extraction orchestration; only the Clip contract crosses into the viewer."""
 
-from collections.abc import Callable
-from contextlib import contextmanager
-from dataclasses import dataclass, asdict, is_dataclass
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
-import tempfile
 import shutil
+import tempfile
 import time
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass, is_dataclass
+from hashlib import sha256
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from ..tracking import Clip, MatchMeta, TeamMeta, Segment, FRAME_COLUMNS, save_clip
-from .video import VideoReader
-from .shots import find_segments
-from .detect import Detector, RFDetrDetector
-from .track import track_people
-from .calibration import (
-    PitchMapper,
-    FrameMapping,
-    KeyframeFlowMapper,
-    Calibration,
-    Keyframe,
-)
-from .homography import CalibrationError, project, visible_polygon
-from .teams import track_colours, assign_roles
-from .cleanup import stitch_tracks, clean_tracks
+
+from ..tracking import FRAME_COLUMNS, Clip, MatchMeta, Segment, TeamMeta, save_clip
 from .ball import select_ball
+from .calibration import (
+    Calibration,
+    FrameMapping,
+    Keyframe,
+    KeyframeFlowMapper,
+    PitchMapper,
+)
+from .cleanup import clean_tracks, stitch_tracks
+from .detect import Detector, RFDetrDetector
+from .homography import CalibrationError, project, visible_polygon
+from .shots import find_segments
+from .teams import assign_roles, track_colours
+from .track import track_people
+from .video import VideoReader
 
 
 @dataclass

@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
-from pitch_replay.extract.cleanup import stitch_tracks, clean_tracks
+
+from pitch_replay.extract.cleanup import clean_tracks, stitch_tracks
 from pitch_replay.tracking import Segment
 
 

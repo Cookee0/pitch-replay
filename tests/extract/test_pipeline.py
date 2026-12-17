@@ -1,17 +1,19 @@
 import json
+
 import cv2
 import numpy as np
 import pandas as pd
 import pytest
-from pitch_replay.extract.pipeline import run_extract, ExtractConfig
-from pitch_replay.extract.detect import FakeDetector, DET_COLUMNS
-from pitch_replay.extract.calibration import KeyframeFlowMapper
-from pitch_replay.extract.video import VideoReader
-from pitch_replay.synthetic import synthetic_clip
-from pitch_replay.tracking import load_clip, save_clip
-from pitch_replay.stats import summary
 from synthetic_broadcast import make_broadcast
 from test_calibration import calibration
+
+from pitch_replay.extract.calibration import KeyframeFlowMapper
+from pitch_replay.extract.detect import DET_COLUMNS, FakeDetector
+from pitch_replay.extract.pipeline import ExtractConfig, run_extract
+from pitch_replay.extract.video import VideoReader
+from pitch_replay.stats import summary
+from pitch_replay.synthetic import synthetic_clip
+from pitch_replay.tracking import load_clip, save_clip
 
 
 @pytest.fixture
@@ -268,8 +270,8 @@ def test_report_counts_unknown_error_and_ignores_nan(setup):
 
 
 def test_mapping_failure_and_shot_have_distinct_reasons():
-    from pitch_replay.extract.pipeline import mapping_segments
     from pitch_replay.extract.calibration import FrameMapping
+    from pitch_replay.extract.pipeline import mapping_segments
     from pitch_replay.tracking import Segment
 
     segments = mapping_segments(
@@ -279,7 +281,9 @@ def test_mapping_failure_and_shot_have_distinct_reasons():
 
 
 def test_cached_rerun_files_survive_cleanup_and_process_exit(setup):
-    import gc, subprocess, sys
+    import gc
+    import subprocess
+    import sys
 
     _, p, _, cfg, out = setup
     run_extract(p, out, cfg)

@@ -11,6 +11,9 @@ uv run pytest -q -m network
 uv run pytest -q -m slow
 ```
 
+Run `uv run python tools/check.py` before a pull request: Ruff lint and format, plans,
+lock file and tests, as on GitHub. Add `--fix` to repair formatting.
+
 Models, network and time-limit (`slow`) tests are opt-in; ordinary tests need no weights, footage,
 network or GPU. Model tests use CPU. For the viewer-only environment install
 `.[dev]`; extraction tests are not collected when OpenCV is absent. The base

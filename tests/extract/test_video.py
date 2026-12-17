@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
+from synthetic_broadcast import make_broadcast
+
+from pitch_replay.extract.homography import project
 from pitch_replay.extract.video import VideoReader
 from pitch_replay.synthetic import synthetic_clip
-from synthetic_broadcast import make_broadcast
-from pitch_replay.extract.homography import project
 
 
 @pytest.fixture

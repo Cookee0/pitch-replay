@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.17.7,<0.18"]
 extract = ["torch>=2.6,<2.16", "torchvision>=0.21", "rfdetr>=1.4,<2", "opencv-python>=4.10,<5", "scikit-learn>=1.6", "scipy>=1.15", "supervision>=0.19,<0.31"]
 
 [tool.pytest.ini_options]
@@ -29,6 +29,18 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-m 'not network and not models and not slow'"
 markers = ["models: runs downloaded model weights (opt in)", "network: downloads open tracking data (opt in)", "slow: time limits, run on an idle PC (opt in)"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+# E4, E7, E9, F: real errors; W: whitespace; I: import order; B: likely bugs;
+# PLW1514: text opened without an encoding (still a preview rule).
+select = ["E4", "E7", "E9", "F", "W", "I", "B", "PLW1514"]
+# E741: l and w are length and width here. B905: zip() lengths need a decision per case.
+ignore = ["E741", "B905"]
+preview = true
+explicit-preview-rules = true
 
 [project.scripts]
 pitch-replay = "pitch_replay.cli:main"

@@ -1,13 +1,15 @@
 import json
 import time
+
 import numpy as np
 import pandas as pd
 import pytest
+from test_stats import point
+from test_tracking import meta, rows
+
 from pitch_replay import stats
 from pitch_replay.synthetic import synthetic_clip
 from pitch_replay.tracking import Clip, Segment
-from test_stats import point
-from test_tracking import meta, rows
 
 
 def layout(view=None, direction="right", extras=()):
