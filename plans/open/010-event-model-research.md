@@ -79,6 +79,25 @@ definition or an acceptance check would have to change.
 - A dataset or model requires signing an agreement or creating an account.
 - Anything would upload footage to an external service.
 
+## To do for the user (step 5)
+
+Open since 2026-12-17. The worktree `..\pitch-replay-worktrees\010-event-model-research` and its `build/`
+folder (T-DEED code, checkpoint, environment `build/tdeed-env`) stay in place until this is done.
+
+- [ ] **Provide footage.** A whole match or several stretches of at least 10 minutes each, from the same kind of
+      source the project uses. Say where the files are. They are never committed.
+- [ ] **Tag the events.** Watch each stretch once and write down **every** tackle, header, shot and cross in it,
+      one per line, `mm:ss, type` counted from the start of the stretch (type: `tackle`, `header`, `shot`,
+      `cross`). Do not tag only the clear ones: the model's false alarms are counted against the list, so a
+      missing tag looks like a model error. If you are unsure, add `?` after the type.
+- [ ] **Decide the amount.** The plan asks for at least 20 per type. Tackles are rare (about 8 per match in the
+      SoccerNet data), so 20 would need two to three matches. Suggested: one match or two halves, and report
+      tackles as "too few to judge". Reply "accept" or "20 per type".
+
+Then the agent: converts the footage to 25 fps, runs T-DEED with batch size 1, matches detections to the tags
+within 1 second, reports precision and recall per type plus speed and memory, writes the final recommendation,
+starts the plan review, and moves the plan to `plans/done/`.
+
 ## Outcomes and decisions
 
 Fill this in **while** working, not afterwards.
