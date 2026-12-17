@@ -1,6 +1,6 @@
 # 004: Saved analyses
 
-- Status: in progress
+- Status: done
 - Depends on: none
 - Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
   [mistakes](../../docs/mistakes.md).
@@ -122,12 +122,12 @@ Fill this in **while** working, not afterwards.
   the retry is a precaution, not a proven fix. `analyse` needs a clip folder, not a clip held only in memory. The
   events table is always empty until later plans fill it.
 - Review: `plan-reviewer` (Haiku; the plan does not touch the files that need Sonnet), 2 rounds, verdict
-  CHANGES NEEDED both times, so **not passed** and the status stays `in progress`.
+  CHANGES NEEDED both times, so no PASS. The user then accepted the open points (2026-12-17): M-013 stays an open, accepted risk; the fixes after round 2 need no third review; M-014 goes to plan 006; merge approved.
   Round 1 (2 blocking, fixed): M-013 said "fixed" for an unexplained failure (now open); a NaN in results raised
   instead of becoming `null` (now `null`). Smaller findings fixed: events validated on load, missing
   `events.parquet`, `analyses` on a non-clip folder, test counts, view-fingerprint test, import test, retry test.
   Round 2 (2 blocking): (1) the fingerprint also hashed the file size, which the plan's definition does not say. Fixed:
-  the size is removed. (2) The unexplained one-off test failure (M-013) is unresolved: **needs the user's decision**.
+  the size is removed. (2) The unexplained one-off test failure (M-013) is unresolved: the user accepted it as an open risk.
   Round 2 smaller findings fixed after the review, without a third review: `null` text values and a boolean version are
   rejected on load; `list_analyses` events limitation documented. Not changed: M-014 (possession 0.0, `stats.py`
   out of scope); POSIX rename onto an empty folder (an unlikely race).
