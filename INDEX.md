@@ -10,13 +10,13 @@ The map of this repository for AI agents and new developers.
 1. [AGENTS.md](AGENTS.md): how to develop here. Mandatory.
 2. [docs/decisions.md](docs/decisions.md): what was decided and why. **Must always be up to date.**
 3. [docs/mistakes.md](docs/mistakes.md): what went wrong before. **Must always be up to date.**
-4. The plan you are working on, in [plans/](plans/).
+4. The plan you are working on, in `plans/open/`.
 
 ## Documents
 
 - [README.md](README.md): features, commands, viewer keys and limits, for users.
 - [CONTRIBUTING.md](CONTRIBUTING.md): contribution, test and licence rules.
-- [ROADMAP.md](ROADMAP.md): long-term ideas. Concrete work is in `plans/`.
+- [ROADMAP.md](ROADMAP.md): long-term ideas. Concrete work is in `plans/open/`.
 - [docs/tracking-format.md](docs/tracking-format.md): the saved data format. Read before
   touching `tracking.py` or any statistic.
 - [docs/extract.md](docs/extract.md): calibration and video extraction. Read before touching `extract/`.
@@ -28,24 +28,26 @@ The map of this repository for AI agents and new developers.
 
 Status and dependencies are stored **only in the plans**. List them with `python tools/plans.py`.
 Numbers have three digits and are never reused. New plans start from
-[plans/000-template.md](plans/000-template.md). Change this list only when a plan is added or renamed.
+[plans/000-template.md](plans/000-template.md). Open plans are in `plans/open/`. A plan moves to
+`plans/done/` only when its status is `done` and every acceptance check is ticked; then change its
+link below. `python tools/plans.py` fails if a plan is in the wrong folder.
 
-- [001 Live session safety](plans/001-live-session-safety.md)
-- [002 Full-match performance](plans/002-full-match-performance.md)
-- [003 Match periods](plans/003-match-periods.md)
-- [004 Saved analyses](plans/004-saved-analyses.md)
-- [005 Zones and attack lanes](plans/005-zones-and-attack-lanes.md)
-- [006 Possession and passes](plans/006-possession-and-passes.md)
-- [007 Forward runs and transitions](plans/007-forward-runs.md)
-- [008 Event tagging](plans/008-event-tagging.md)
-- [009 Stats display](plans/009-stats-display.md)
-- [010 Event model research](plans/010-event-model-research.md)
-- [011 Faster detection](plans/011-faster-detection.md)
-- [012 Automatic pitch calibration](plans/012-automatic-pitch-calibration.md)
-- [013 Ultralytics fallback](plans/013-ultralytics-fallback.md)
-- [014 Reliable tests and checks](plans/014-reliable-checks.md)
-- [015 Reference set](plans/015-reference-set.md)
-- [016 CI pipeline](plans/016-ci-pipeline.md)
+- [001 Live session safety](plans/open/001-live-session-safety.md)
+- [002 Full-match performance](plans/open/002-full-match-performance.md)
+- [003 Match periods](plans/open/003-match-periods.md)
+- [004 Saved analyses](plans/open/004-saved-analyses.md)
+- [005 Zones and attack lanes](plans/open/005-zones-and-attack-lanes.md)
+- [006 Possession and passes](plans/open/006-possession-and-passes.md)
+- [007 Forward runs and transitions](plans/open/007-forward-runs.md)
+- [008 Event tagging](plans/open/008-event-tagging.md)
+- [009 Stats display](plans/open/009-stats-display.md)
+- [010 Event model research](plans/open/010-event-model-research.md)
+- [011 Faster detection](plans/open/011-faster-detection.md)
+- [012 Automatic pitch calibration](plans/open/012-automatic-pitch-calibration.md)
+- [013 Ultralytics fallback](plans/open/013-ultralytics-fallback.md)
+- [014 Reliable tests and checks](plans/done/014-reliable-checks.md)
+- [015 Reference set](plans/open/015-reference-set.md)
+- [016 CI pipeline](plans/open/016-ci-pipeline.md)
 
 ## Folders
 
@@ -53,7 +55,7 @@ Numbers have three digits and are never reused. New plans start from
 - `src/pitch_replay/extract/`: video to tracking data. Needs the `extract` extra.
 - `tests/`: tests for the base package. `tests/extract/`: tests for extraction.
 - `docs/`: documentation. `docs/images/`: README pictures.
-- `plans/`: numbered implementation plans.
+- `plans/`: `open/` has unfinished plans, `done/` finished ones, `000-template.md` is the template.
 - `tools/`: helper scripts for development. `plans.py` lists all plans with status and dependencies.
   `check.py` runs the same checks as GitHub; use it before every review.
 - `.github/workflows/`: `tests.yml` checks lint, formatting, plans, lock file and all tests on GitHub.

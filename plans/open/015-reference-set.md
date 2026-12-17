@@ -2,8 +2,8 @@
 
 - Status: not started
 - Depends on: 014. The user must provide the clips and check the labels.
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 ## Goal
 
@@ -24,7 +24,7 @@ footage. Plan 006 uses the same labels to measure passes.
 ## Files
 
 - Create: `tools/score_reference.py`, `tests/test_score_reference.py`, `docs/reference-set.md`.
-- Change: `INDEX.md`, `plans/006-possession-and-passes.md` if the label format changes.
+- Change: `INDEX.md`, `plans/open/006-possession-and-passes.md` if the label format changes.
 - Leave alone: everything in `src/`.
 
 ## Definitions

@@ -1,8 +1,9 @@
 # 000: Title
 
-Copy this file to `plans/NNN-short-description.md`, using the next free three-digit number
+Copy this file to `plans/open/NNN-short-description.md`, using the next free three-digit number
 (001 to 999), and add the plan to [INDEX.md](../INDEX.md). Never reuse a number. The status
-is stored only in the plan: `not started`, `in progress`, `blocked` or `done`.
+is stored only in the plan: `not started`, `in progress`, `blocked` or `done`. When it is `done` and
+every acceptance check is ticked, move the file to `plans/done/` (`git mv`) and update its link in INDEX.md.
 
 Write for a developer who knows nothing about earlier conversations. Use exact file names,
 function names, numbers and commands. Avoid words such as "appropriate" or "properly".

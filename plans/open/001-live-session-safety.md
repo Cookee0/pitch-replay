@@ -2,8 +2,8 @@
 
 - Status: not started
 - Depends on: nothing open. The live streaming work is finished and committed (f831a07).
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 ## Goal
 

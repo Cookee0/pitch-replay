@@ -113,7 +113,7 @@ uv pip install -e ".[dev,extract]"
 
 ## Workflow
 
-1. Open the plan you were given in `plans/`. If there is none, copy
+1. Open the plan you were given in `plans/open/`. If there is none, copy
    [plans/000-template.md](plans/000-template.md) to the next free number first.
 2. Create the worktree. Note the base commit: `git rev-parse HEAD`.
 3. Fill in the plan's section "Check this plan first" before changing any code. If an older plan has no
@@ -138,7 +138,7 @@ Every plan is reviewed by an agent that did not write the code. The user has app
 agent; do not ask again.
 
 1. Start the subagent `plan-reviewer`, defined in `.claude/agents/plan-reviewer.md`. It uses Haiku.
-   Send only this: `Review plans/NNN-name.md against base commit HASH.` Do not add explanations or
+   Send only this: `Review plans/open/NNN-name.md against base commit HASH.` Do not add explanations or
    your own opinion, because they would influence the result. Only if your session was not started in the
    worktree, add: `The worktree is PATH. Work only there.`
 2. Use the model `sonnet` for this call instead if the plan changes `tracking.py`, `stats.py`,
@@ -165,6 +165,8 @@ A passed review does not replace the user's look at pictures, video or statistic
 - [ ] User-facing documentation matches the behaviour: README.md, `docs/`.
 - [ ] The independent review has the verdict PASS and is recorded in the plan.
 - [ ] The plan's outcomes section is filled in and its status is `done`.
+- [ ] Every acceptance check is ticked, and the plan file was moved with `git mv` from `plans/open/` to
+      `plans/done/`. Until then it stays in `plans/open/`. Its link in INDEX.md is updated.
 - [ ] INDEX.md, docs/decisions.md and docs/mistakes.md are up to date.
 - [ ] The final message says what works, what does not, and what was not tested.
 

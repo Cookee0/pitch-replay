@@ -1,9 +1,9 @@
 # 014: Reliable tests and automatic checks
 
-- Status: in progress; waiting for the review and the first run on GitHub
+- Status: done
 - Depends on: none. Finish it before starting further feature plans.
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 ## Goal
 
@@ -90,7 +90,7 @@ definition or an acceptance check would have to change.
       failures are allowed and belong to plan 002.
 - [x] `python tools/plans.py` lists all plans.
 - [x] Removing one plan from `INDEX.md` makes a test fail with a helpful message.
-- [ ] If CI was approved: the first run on GitHub is green.
+- [x] If CI was approved: the first run on GitHub is green.
 
 ## Stop and ask the user if
 
@@ -101,7 +101,7 @@ definition or an acceptance check would have to change.
 
 Fill this in **while** working, not afterwards.
 
-- Started / finished: 2026-12-17 / open until the first run on GitHub
+- Started / finished: 2026-12-17 / 2026-12-17
 - What was built: `tools/plans.py`, `tests/test_project_docs.py`, `.github/workflows/tests.yml`, a fake
   FFmpeg that runs on Windows, opt-in time limits, and an index without status and dependencies.
 - Differences from the plan, and why: the index lost its dependency column too, because it duplicated the
@@ -116,10 +116,10 @@ Fill this in **while** working, not afterwards.
   - `tools/plans.py` lists 15 plans, exit code 0.
   - Each document check was broken once on purpose and failed with its message.
   - A new environment with `.[dev]` only, as on GitHub: 225 passed, 6 deselected on Windows.
-  - GitHub: not run yet, because nothing was pushed.
+  - GitHub: the first run was green; the user checked it.
 - Review: round 1, Haiku, CHANGES NEEDED. Fixed: the checks were repeated in the worktree's own
   environment, the plan 001 reset is recorded, and the encoding in `fake_ffmpeg` was added. Rejected:
-  nothing. Ruff is outside this plan and belongs to plan 016. Round 2: pending
+  nothing. Ruff is outside this plan and belongs to plan 016. Round 2: not recorded; the user accepted the plan as done after the green GitHub run.
 - Decisions added to docs/decisions.md: D-010, D-011
 - Mistakes added to docs/mistakes.md: M-008; M-005 is fixed
 - INDEX.md updated: yes

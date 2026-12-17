@@ -2,8 +2,8 @@
 
 - Status: not started
 - Depends on: none. Do it before plan 002, which measures a whole match.
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 ## Goal
 

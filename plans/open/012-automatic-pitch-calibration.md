@@ -2,8 +2,8 @@
 
 - Status: not started
 - Depends on: none
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 **This is the route we try first** (decision D-007). If the gate in step 3 fails, stop: the fallback
 is [plan 013](013-ultralytics-fallback.md), a private project with Ultralytics.

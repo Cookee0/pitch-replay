@@ -2,8 +2,8 @@
 
 - Status: not started
 - Depends on: the separate team colour work is finished and the user confirms it
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 ## Goal
 

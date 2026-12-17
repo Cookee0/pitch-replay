@@ -148,3 +148,15 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
   CUDA files.
 - Rejected: Many more lint rules, because they produce noise. Rule B905 (`zip` without `strict`), because
   each case needs its own decision. A GPU test on GitHub, because the free machines have no GPU.
+
+## D-014: Plans live in `plans/open/` until every acceptance check is ticked
+- Date: 2026-12-17
+- Status: active
+- Plan: all
+- Decision: Unfinished plans are in `plans/open/`, finished ones in `plans/done/`. A plan moves only when
+  its status is `done` and every acceptance check is ticked. `tools/plans.py` and
+  `tests/test_project_docs.py` fail for a plan in the wrong folder. The template stays in `plans/`.
+- Reason: The user wants to see at a glance what is open. A plan with an unticked check (for example
+  "first run on GitHub is green") is not finished, even if the code is.
+- Rejected: Moving a plan when the code is finished, because the folder would then say "done" while a
+  check is still open.

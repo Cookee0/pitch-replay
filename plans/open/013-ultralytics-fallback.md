@@ -3,8 +3,8 @@
 - Status: blocked. Start only if the gate in [plan 012](012-automatic-pitch-calibration.md) failed
   **and** the user confirms this plan.
 - Depends on: 012 with the status `blocked`
-- Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
-  [mistakes](../docs/mistakes.md).
+- Before starting: read [AGENTS.md](../../AGENTS.md), [decisions](../../docs/decisions.md) and
+  [mistakes](../../docs/mistakes.md).
 
 ## Goal
 

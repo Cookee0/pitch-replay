@@ -41,7 +41,7 @@ def duplicates(text, letter):
 
 def test_index_lists_every_plan_document_module_and_tool():
     index = read("INDEX.md")
-    linked = [*(ROOT / "plans").glob("*.md"), *(ROOT / "docs").rglob("*.md")]
+    linked = [*plans_tool.plan_files(ROOT / "plans"), *(ROOT / "docs").rglob("*.md")]
     missing = [
         p.relative_to(ROOT).as_posix()
         for p in linked
@@ -59,7 +59,7 @@ def test_index_lists_every_plan_document_module_and_tool():
 
 def test_relative_links_in_agent_documents_exist():
     files = [ROOT / "AGENTS.md", ROOT / "INDEX.md"]
-    files += [*(ROOT / "docs").rglob("*.md"), *(ROOT / "plans").glob("*.md")]
+    files += [*(ROOT / "docs").rglob("*.md"), *plans_tool.plan_files(ROOT / "plans")]
     broken = [
         f"{path.relative_to(ROOT).as_posix()} -> {link}"
         for path in files
@@ -110,6 +110,29 @@ def test_plan_reader_reports_each_kind_of_problem(tmp_path):
     text = " | ".join(plans_tool.read_plans(tmp_path)[1])
     assert "already used" in text and "must look like" in text
     assert "status 'finished'" in text and "Depends on" in text
+
+
+def test_plan_folder_must_match_status_and_checks(tmp_path):
+    (tmp_path / "open").mkdir()
+    (tmp_path / "done").mkdir()
+    body = "# 001: T\n\n- Status: {}\n- Depends on: none\n\n## Acceptance checks\n\n- [{}] x\n"
+    (tmp_path / "done" / "001-a.md").write_text(
+        body.format("in progress", "x"), "utf-8"
+    )
+    (tmp_path / "open" / "002-b.md").write_text(
+        body.format("done", "x").replace("001", "002"), "utf-8"
+    )
+    (tmp_path / "done" / "003-c.md").write_text(
+        body.format("done", " ").replace("001", "003"), "utf-8"
+    )
+    (tmp_path / "done" / "004-d.md").write_text(
+        body.format("done", "x").replace("001", "004"), "utf-8"
+    )
+    text = " | ".join(plans_tool.read_plans(tmp_path)[1])
+    assert "001-a.md: status 'in progress' belongs in plans/open/" in text
+    assert "002-b.md: status 'done' belongs in plans/done/" in text
+    assert "003-c.md: status 'done' but an acceptance check is not ticked" in text
+    assert "004-d.md" not in text
 
 
 def test_outcome_and_number_checks_can_fail():

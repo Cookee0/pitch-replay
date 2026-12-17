@@ -1,5 +1,8 @@
 """List all plans with their status. The status is stored only in the plan itself.
 
+Plans live in plans/open/ until their status is `done` and every acceptance check is ticked; then
+they move to plans/done/. The template plans/000-template.md stays in plans/.
+
 Usage: python tools/plans.py
 """
 
@@ -28,10 +31,16 @@ def _field(text: str, name: str) -> str | None:
     return " ".join(match[1].split()) if match else None
 
 
+def plan_files(folder: Path = PLANS) -> list[Path]:
+    """The template and the plans in open/ and done/, sorted by file name."""
+    paths = [p for sub in (".", "open", "done") for p in (folder / sub).glob("*.md")]
+    return sorted(paths, key=lambda p: p.name)
+
+
 def read_plans(folder: Path = PLANS) -> tuple[list[Plan], list[str]]:
     """Return every plan except the template, and a list of readable problems."""
     plans, problems, seen = [], [], {}
-    for path in sorted(folder.glob("*.md")):
+    for path in plan_files(folder):
         name = re.fullmatch(r"(\d{3})(?:-[a-z0-9]+)+\.md", path.name)
         if not name:
             problems.append(
@@ -55,6 +64,25 @@ def read_plans(folder: Path = PLANS) -> tuple[list[Plan], list[str]]:
         if status not in STATUSES:
             problems.append(
                 f"{path.name}: status '{status}' must be one of: {', '.join(STATUSES)}"
+            )
+        wanted = "done" if status == "done" else "open"
+        if path.parent.name in ("open", "done") and path.parent.name != wanted:
+            problems.append(
+                f"{path.name}: status '{status}' belongs in plans/{wanted}/, not "
+                f"plans/{path.parent.name}/. A plan moves to done/ only when its status is "
+                "done and every acceptance check is ticked."
+            )
+        if (
+            status == "done"
+            and "## Acceptance checks" in text
+            and re.search(
+                r"^- \[ \]",
+                text.partition("## Acceptance checks")[2].partition("\n## ")[0],
+                re.MULTILINE,
+            )
+        ):
+            problems.append(
+                f"{path.name}: status 'done' but an acceptance check is not ticked"
             )
         depends_on = _field(text, "Depends on")
         if depends_on is None:
