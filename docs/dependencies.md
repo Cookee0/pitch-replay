@@ -49,7 +49,9 @@ hatchling also uses packaging and pluggy, listed above. These build tools are is
 
 ## Native video encoder
 
-The project rule is **no imported Python dependency under GPL/AGPL**. Normal
+The project rule is **GPL/AGPL Python dependencies only in optional extras**, each
+listed in this file; none is declared today. Distributing the program with one, or
+offering it over a network under AGPL, brings that licence's obligations. Normal
 `imageio-ffmpeg` wheels are installed; its Python wrapper is BSD-2-Clause.
 The wheel's FFmpeg is a GPL build run as a separate program over a raw RGB
 pipe. Redistributors must follow the executable's licence or supply their
@@ -89,7 +91,8 @@ environment, including transitive dependencies. Torch's notices include its
 permissively licensed bundled components; the base code is BSD-3-Clause.
 OpenCV wrapper MIT and core Apache-2.0 are distinct licences. Existing LGPL
 pygame-ce and the separate GPL FFmpeg executable remain as described above.
-No imported Python dependency is GPL/AGPL; MPL is allowed by that rule.
+No Python dependency listed here is GPL/AGPL. The rule allows them in optional
+extras; any addition must be listed here with its licence.
 
 | Added Python distribution | Tested version | Licence |
 | --- | --- | --- |

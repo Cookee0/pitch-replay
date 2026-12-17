@@ -55,3 +55,19 @@ set its status to `fixed`.
 - What happened: Two FFmpeg tests fail on every run on Windows.
 - Cause: They execute a `#!/bin/sh` script directly, which Windows cannot do.
 - Rule: Compare with the baseline in AGENTS.md before assuming that you broke something.
+
+## M-006: Hue alone cannot separate kits from grass
+- Date: 2026-12-17
+- Status: fixed in ab00d98 and d5e26e2
+- What happened: A yellow and a dark green team were both measured as grey, so players landed in the
+  wrong teams and possession was 99% to 1%.
+- Cause: `grass_mask` accepts hues from yellow to blue-green. It removed 85 to 99% of these shirts.
+- Rule: Compare a shirt with the turf beside that player. Test kit colours with yellow, green and
+  black, not only with red and blue. The official rule was tuned on one clip; check it on others.
+
+## M-007: torch 2.16 breaks the detector
+- Date: 2026-12-17
+- Status: open; avoided by `torch<2.16` in `pyproject.toml`
+- What happened: `import rfdetr` failed with "module 'torch.jit' has no attribute 'script'".
+- Cause: rfdetr 1.7.1 uses a function that torch 2.16 removed.
+- Rule: Run a real detection after changing torch or rfdetr. The normal tests do not load the model.

@@ -53,6 +53,21 @@ class Period:
   the period has no direction, infer it from that period's frames only, with the existing rules.
   Without periods: the same result as `attack_directions(clip)`.
 
+## Check this plan first
+
+Do this before changing any code, and write the result here.
+
+- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [ ] The files and functions named in this plan exist and work as described in "Background".
+- [ ] No other agent is changing the same files.
+- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+
+You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
+definition or an acceptance check would have to change.
+
+- Checked on / at commit:
+- Corrections made to this plan:
+
 ## Steps
 
 1. Add `Period` and `MatchMeta.periods` with validation, saving and loading. Tests: round trip; an

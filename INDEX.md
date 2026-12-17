@@ -31,8 +31,8 @@ are never reused. New plans start from [plans/000-template.md](plans/000-templat
 
 | Plan | Status | Depends on |
 | --- | --- | --- |
-| [001 Live session safety](plans/001-live-session-safety.md) | not started | live streaming work finished |
-| [002 Full-match performance](plans/002-full-match-performance.md) | not started | 001 |
+| [001 Live session safety](plans/001-live-session-safety.md) | in progress | live streaming work finished |
+| [002 Full-match performance](plans/002-full-match-performance.md) | not started | 001, 011 |
 | [003 Match periods](plans/003-match-periods.md) | not started | team colour work finished |
 | [004 Saved analyses](plans/004-saved-analyses.md) | not started | none |
 | [005 Zones and attack lanes](plans/005-zones-and-attack-lanes.md) | not started | 003, 004 |
@@ -41,6 +41,11 @@ are never reused. New plans start from [plans/000-template.md](plans/000-templat
 | [008 Event tagging](plans/008-event-tagging.md) | not started | 004 |
 | [009 Stats display](plans/009-stats-display.md) | not started | 005, 006, 007, 008 |
 | [010 Event model research](plans/010-event-model-research.md) | not started | none |
+| [011 Faster detection](plans/011-faster-detection.md) | not started | none |
+| [012 Automatic pitch calibration](plans/012-automatic-pitch-calibration.md) | not started | none |
+| [013 Ultralytics fallback](plans/013-ultralytics-fallback.md) | blocked | 012 fails its gate, and the user confirms |
+| [014 Reliable tests and checks](plans/014-reliable-checks.md) | not started | none; do this first |
+| [015 Reference set](plans/015-reference-set.md) | not started | 014 |
 
 ## Folders
 
@@ -49,6 +54,7 @@ are never reused. New plans start from [plans/000-template.md](plans/000-templat
 - `tests/`: tests for the base package. `tests/extract/`: tests for extraction.
 - `docs/`: documentation. `docs/images/`: README pictures.
 - `plans/`: numbered implementation plans.
+- `.claude/agents/`: subagents for Claude Code. `plan-reviewer.md` reviews every finished plan.
 - `build/`: ignored local outputs and experiments. May be missing.
 - `demo-video/`: local demo footage. MP4 files are ignored; never commit footage.
 
@@ -66,7 +72,7 @@ are never reused. New plans start from [plans/000-template.md](plans/000-templat
 ## Extraction modules
 
 - `pipeline.py`: runs all stages, caches them and publishes the result.
-- `live.py`: receives a stream and detects while it arrives. New, not yet committed on 2026-12-17.
+- `live.py`: receives a stream and detects while it arrives.
 - `video.py`: frame reader. `shots.py`: camera cuts. `detect.py`: people and ball detection.
 - `track.py`: tracking. `cleanup.py`: stitching and smoothing. `ball.py`: ball path.
 - `teams.py`: kit colours and roles.

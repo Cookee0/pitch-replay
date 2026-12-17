@@ -1,7 +1,7 @@
 # 002: Full-match performance
 
 - Status: not started
-- Depends on: 001
+- Depends on: 001, 011
 - Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
   [mistakes](../docs/mistakes.md).
 
@@ -19,8 +19,9 @@ opened in an acceptable time. Every improvement is based on a measurement.
 
 Measurements on the development PC (RTX 2080, 8 GB), 2026-12-17:
 
-- An older extraction of 804 frames needed 105.8 s for detection, about 7.6 frames per second. It
-  is **not known** whether it used the GPU.
+- Extracting the 804-frame demo clip on the GPU took 122 s: 70 s detection, 31 s pitch mapping, 21 s
+  for the rest. An earlier 105.8 s for detection included downloading the model. Plan 011 makes
+  detection faster; use its numbers.
 - The ball-box loop in `write_artifacts` (`extract/pipeline.py`) filters all detections for each
   ball frame: 4.5 ms per lookup with 270,000 rows, growing with the table.
 - `KeypointModelMapper.map_frames` runs the model on every single frame and copies the whole
@@ -46,12 +47,27 @@ Targets:
 - Ball-box lookup for a whole match: under 60 seconds.
 - Opening a match-sized clip in the viewer: under 60 seconds the first time.
 
+## Check this plan first
+
+Do this before changing any code, and write the result here.
+
+- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [ ] The files and functions named in this plan exist and work as described in "Background".
+- [ ] No other agent is changing the same files.
+- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+
+You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
+definition or an acceptance check would have to change.
+
+- Checked on / at commit:
+- Corrections made to this plan:
+
 ## Steps
 
 1. Write `tools/bench_live.py`. It feeds a local video at its real speed through `LiveSource` and
    `RFDetrDetector`, and prints device, received, detected, dropped, frames per second and GPU
    memory. Run it with strides 1, 2 and 3. **Write the numbers into this plan.** If the device is
-   the CPU although a GPU exists, solve that first.
+   the CPU although a GPU exists, solve that first. Plan 011 covers the detector itself.
 2. Choose the default `--detect-stride` from these numbers and add a decision entry. Check that
    the ball path is still usable: compare `ball_frames` in `report.json` between strides.
 3. Write `tools/bench_match.py`. It creates a match-sized clip and times loading, `summary`,
@@ -59,9 +75,9 @@ Targets:
 4. Ball boxes: before the loop, build one dictionary from frame to ball detections with a single
    `groupby`. Keep the output identical. Test: old and new results are equal on the synthetic
    broadcast, and 100,000 ball frames finish within the target.
-5. Keypoint mapper: copy only the frames of the current shot. Test with a fake model that the
+5. Keypoint mapper, only if plan 013 is used: copy only the frames of the current shot. Test with a fake model that the
    result is unchanged for two shots.
-6. Only if mapping is still too slow: add a `stride` option that runs the model on every Nth frame
+6. Only if plan 013 is used and mapping is still too slow: add a `stride` option that runs the model on every Nth frame
    and interpolates the projected image points of `pitch_grid()` **within one shot**. Never
    interpolate across a cut or a failed frame. Default is 1.
 7. `position_series`: profile first, then speed up the slowest part, probably `_control`. Results

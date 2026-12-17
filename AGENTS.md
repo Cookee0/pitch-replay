@@ -17,6 +17,9 @@ This is mandatory, not optional clean-up. Work is not finished while any of thes
 If you notice that one of them is already wrong, correct it now, even if you did not cause it.
 If you had nothing to record, say so in your final message.
 
+Keep the two logs short. When one has more than 40 entries, move those marked `fixed` or `replaced` to
+`docs/archive/`, keep their numbers, and add the archive to INDEX.md.
+
 ## What the project does
 
 pitch-replay turns football video or open tracking data into a replay with statistics.
@@ -67,13 +70,48 @@ tree: 356 passed, 7 failed. Do not "fix" these by weakening the tests.
 Run the suite before you start and compare afterwards. Any additional failure is yours.
 Update this list when the baseline changes.
 
+## Plan or small fix?
+
+A **small fix** needs no plan, no worktree and no reviewer. All of these must be true:
+
+- It changes at most two source files plus their tests, or only documentation.
+- It does not change the saved data format, the meaning of a statistic, a command or a dependency.
+- No other agent is working on the same files.
+
+It still needs a test for changed behaviour, a run of the related tests, and rule 1. If it grows
+beyond these limits, stop and write a plan. Everything else needs a plan.
+
+## One worktree per plan
+
+Never work on a plan in the main folder, because other agents use it too. Each plan gets its own
+branch and folder next to the repository:
+
+```powershell
+git worktree add ..\pitch-replay-worktrees\014-reliable-checks -b plan/014-reliable-checks
+cd ..\pitch-replay-worktrees\014-reliable-checks
+uv venv --python 3.12
+uv pip install -e ".[dev,extract]"
+```
+
+- The new folder contains **only committed files**. If the main folder has uncommitted changes that
+  your plan needs, stop and ask the user to commit them first.
+- Ignored files such as footage, weights and `build/` are missing there. Use their full path in the
+  main folder, read-only. Use the `.venv` of your own worktree.
+- You may commit on your own `plan/...` branch. Merging, pushing, and committing on any other branch
+  need the user's approval.
+- Two agents may have used the same new number for a plan, decision or mistake. Before asking for the
+  merge, compare with the target branch and renumber **your** entry.
+- After the merge, remove the folder with `git worktree remove PATH`. Never use `--force`: it would
+  delete unsaved work.
+
 ## Workflow
 
 1. Open the plan you were given in `plans/`. If there is none, copy
    [plans/000-template.md](plans/000-template.md) to the next free number first.
-2. Check that the plans it depends on have the status `done`.
-3. Run `git status`. Other agents may be working here. Never revert, overwrite, stage or
-   reformat changes you did not make. If the files you need are being changed, stop and ask.
+2. Create the worktree. Note the base commit: `git rev-parse HEAD`.
+3. Fill in the plan's section "Check this plan first" before changing any code. If an older plan has no
+   such section, copy it from the template. Stop and ask if the goal, a definition or an acceptance
+   check would have to change.
 4. Run the tests and note the result.
 5. Set the plan's status to `in progress`, in the plan and in INDEX.md.
 6. Do one step at a time. Write a failing test, see it fail for the expected reason, write
@@ -81,15 +119,40 @@ Update this list when the baseline changes.
 7. Record decisions and mistakes while you work (rule 1).
 8. If reality differs from the plan, do not improvise silently. For a small difference,
    record it in the plan. If a "Stop and ask" condition applies, stop.
-9. Go through the definition of done.
+9. Fill in the outcomes section, then have the work reviewed (next section).
+10. Go through the definition of done.
 
-Commit or push only when the user asks. Do not add dependencies without asking.
+Never revert, overwrite, stage or reformat changes you did not make. Do not add dependencies
+without asking.
+
+## Review before "done"
+
+Every plan is reviewed by an agent that did not write the code. The user has approved starting this
+agent; do not ask again.
+
+1. Start the subagent `plan-reviewer`, defined in `.claude/agents/plan-reviewer.md`. It uses Haiku.
+   Send only this: `Review plans/NNN-name.md against base commit HASH.` Do not add explanations or
+   your own opinion, because they would influence the result.
+2. Use the model `sonnet` for this call instead if the plan changes `tracking.py`, `stats.py`,
+   `zones.py`, `events.py` or `extract/`. Errors there produce wrong numbers that look right.
+3. Check each finding in the code yourself. The reviewer can be wrong. Fix real problems. For each
+   finding you reject, write the reason in the plan.
+4. After fixing a blocking finding, start a **new** review. After two rounds with blocking findings,
+   stop and show the open points to the user.
+5. Write in the plan: `- Review:` with model, verdict, number of rounds and rejected findings.
+
+If the subagent is not available in your tool, do not replace it with your own review. Leave the
+status at `in progress` and tell the user that the review is missing.
+
+A passed review does not replace the user's look at pictures, video or statistics from real matches.
 
 ## Definition of done
 
+- [ ] The section "Check this plan first" was filled in before the work started.
 - [ ] Every acceptance check in the plan was run, and its real result is in the plan.
 - [ ] The whole test suite shows no new failures.
 - [ ] User-facing documentation matches the behaviour: README.md, `docs/`.
+- [ ] The independent review has the verdict PASS and is recorded in the plan.
 - [ ] The plan's outcomes section is filled in and its status is `done`.
 - [ ] INDEX.md, docs/decisions.md and docs/mistakes.md are up to date.
 - [ ] The final message says what works, what does not, and what was not tested.
@@ -127,8 +190,14 @@ The full contract is [docs/tracking-format.md](docs/tracking-format.md).
 
 ## Licence and privacy rules
 
-- No imported Python dependency under GPL or AGPL, including optional ones. Never add
-  `ultralytics` to `pyproject.toml` or `uv.lock`; it is a user-installed opt-in.
+- GPL and AGPL Python dependencies are allowed (decision D-006), with these conditions:
+  - Ask the user before adding any dependency, as always.
+  - Declare it in an optional extra, never in the base `dependencies`, so the viewer stays usable
+    without it.
+  - Add its licence to `docs/dependencies.md` in the same change.
+  - Say in your final message that distributing the program with it, or offering it over a
+    network (AGPL), brings additional obligations.
+- `ultralytics` (AGPL-3.0) may be declared under these conditions. It is not declared today.
 - Check the licences of code, model weights and training data separately.
 - Never commit footage, frames, model weights or data derived from them. Local experiments go
   into the ignored `build/` folder.

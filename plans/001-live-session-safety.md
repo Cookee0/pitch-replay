@@ -1,7 +1,7 @@
 # 001: Live session safety
 
-- Status: not started
-- Depends on: the separate live streaming work is finished and the user confirms it
+- Status: in progress; only the tests for steps 1 to 4 exist
+- Depends on: nothing open. The live streaming work is finished and committed (f831a07).
 - Before starting: read [AGENTS.md](../AGENTS.md), [decisions](../docs/decisions.md) and
   [mistakes](../docs/mistakes.md).
 
@@ -24,6 +24,12 @@ State on 2026-12-17; check it again, because another agent was editing this code
 - `LiveSource.frames(timeout_s=30.0)` ends silently after 30 seconds without frames.
 - FFmpeg copies the raw stream to `live-recording.ts`. At the end `_remux` makes an MP4.
 - `run_extract` uses `config.detections` but does not write them to the cache.
+- `live` requires `--pitch-weights`, so it cannot start today: the project has no such file. Plan 012
+  will create a `calibration.json` from the finished recording instead.
+- Tests for steps 1 to 4 are already written in `tests/extract/test_live.py` and
+  `tests/extract/test_live_store.py`. They are not committed and **fail on import** until
+  `live_store.py` and `finish_live` exist. They are the starting point; change them if a step below
+  says otherwise.
 
 ## Files
 
@@ -58,12 +64,16 @@ live/
    a leftover temporary file is ignored; no URL text appears in `session.json`.
 2. Use `LiveStore` in `run_live`. Save a chunk every 30 seconds and in `finally`. Test with a fake
    detector that raises after several batches: the earlier chunks must be loadable.
-3. Add the command `live-finish FOLDER --pitch-weights FILE`. It loads the saved detections,
-   makes the MP4 and calls `run_extract`. `live` must use the same function after the stream.
+3. Make `--pitch-weights` optional for `live`. Without it, save the session, make the MP4, print the
+   `live-finish` command and stop. Add the command `live-finish FOLDER` with either
+   `--calibration FILE` or `--pitch-weights FILE`. It loads the saved detections,
+   makes the MP4 if it is missing and calls `run_extract`. `live` must use the same function after the stream.
    Test: it works on a session whose state is still `recording`, and the detector is never called.
 4. Compare the frame count of the MP4 with `received`. If they differ by more than one frame,
    stop with an error naming both numbers, because detections would be drawn on wrong frames.
    A crashed session has no final `received`: use the highest detected frame as a lower bound.
+   For Ctrl+C and `--max-seconds`, let FFmpeg finish (send `q`) and keep counting until its output
+   ends. Killing it first makes the two numbers differ for no real reason.
 5. Add `--stall-timeout` (default 30 seconds). On a stall or lost connection, finish the part, then
    wait for a new connection up to `--reconnect-timeout` (default 900 seconds, longer than the
    usual wait in one half). Ctrl+C ends the session. Print each change of state.
@@ -83,7 +93,7 @@ live/
 
 ## Stop and ask the user if
 
-- The live streaming work is unfinished or works differently from the background above.
+- The live code works differently from the background above.
 - The MP4 and the decoded frame count regularly differ. Aligning them needs a design decision.
 
 ## Outcomes and decisions

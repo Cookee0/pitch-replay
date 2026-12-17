@@ -54,6 +54,21 @@ Aerial duels   60% (3/5)  40% (2/5)
 Attack lanes  L 35  CL 20  CR 15  R 30
 ```
 
+## Check this plan first
+
+Do this before changing any code, and write the result here.
+
+- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [ ] The files and functions named in this plan exist and work as described in "Background".
+- [ ] No other agent is changing the same files.
+- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+
+You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
+definition or an acceptance check would have to change.
+
+- Checked on / at commit:
+- Corrections made to this plan:
+
 ## Steps
 
 1. Add `running_stats(clip, tags)` in `running_stats.py`. It returns arrays with one entry per frame,

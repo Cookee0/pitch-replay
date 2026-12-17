@@ -44,6 +44,21 @@ under pressure.
 - **Pressure share**: share of controlled frames where an opponent is within 2.0 m of the player in
   control. Plan 006 excludes contested frames, so this underestimates pressure. Document that.
 
+## Check this plan first
+
+Do this before changing any code, and write the result here.
+
+- [ ] Every plan listed under "Depends on" has the status `done`; other conditions there are met.
+- [ ] The files and functions named in this plan exist and work as described in "Background".
+- [ ] No other agent is changing the same files.
+- [ ] The steps still lead to the goal, and every acceptance check can be carried out.
+
+You may correct outdated names, paths and numbers yourself. **Stop and ask the user** if the goal, a
+definition or an acceptance check would have to change.
+
+- Checked on / at commit:
+- Corrections made to this plan:
+
 ## Steps
 
 1. Add `forward_runs(clip, config)` in the event format, type `forward_run`. Tests: valid run; too

@@ -21,12 +21,15 @@ suite. Keep stages small with the documented arrays/dataframe interfaces.
 Test empty tables, missing balls, unusable spans and segment boundaries.
 Renderer and HUD stats must retain the tracking-format visibility semantics.
 
-Project licence: MIT. No imported Python dependency under AGPL or GPL,
-including optional extras; verify current package licence files, code, weights
-and training data separately. LGPL is allowed. Never declare ultralytics in
-project dependencies or the lock. Explicit user-supplied adapters import it
-only when requested. FFmpeg is a separate program; its bundled GPL build has
-redistribution requirements described in docs/dependencies.md.
+Project licence: MIT for this repository's own code. GPL and AGPL Python
+dependencies are allowed in optional extras, not in the base dependencies.
+Record each one in docs/dependencies.md and verify current package licence
+files, code, weights and training data separately. Distributing the program
+together with a GPL or AGPL dependency, or offering it over a network with an
+AGPL one, brings that licence's obligations. None is declared today:
+ultralytics is still installed by the user and imported only when requested.
+FFmpeg is a separate program; its bundled GPL build has redistribution
+requirements described in docs/dependencies.md.
 
 Do not commit footage, frames, model weights, trademarks or derived third-party
 artifacts without clear redistribution rights. Use generated synthetic fixtures

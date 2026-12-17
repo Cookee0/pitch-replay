@@ -59,3 +59,47 @@ decision changes, add a new one and set the old status to `replaced by D-xxx`.
 - Decision: Count passes **into** the final third and passes **within** it separately.
 - Reason: The request named both "final third" and "last third", which mean the same area.
 - Rejected: One combined number, because it hides how a team gets there.
+
+## D-006: GPL and AGPL dependencies are allowed in optional extras
+- Date: 2026-12-17
+- Status: active
+- Plan: none; affects 010
+- Decision: The earlier rule "no imported Python dependency under GPL/AGPL" no longer applies. Such
+  packages may be declared in optional extras and must be listed in `docs/dependencies.md`.
+- Reason: The user chose this. It allows more models, including `ultralytics` for pitch mapping.
+- Consequence: The repository's own code stays MIT. Distributing the program with such a package, or
+  offering it over a network under AGPL, brings that licence's obligations. Contributing changes
+  that need one back to the original project may be refused.
+- Rejected: Keeping the ban, because it limits the choice of models. Allowing them in the base
+  dependencies, because then every installation would be affected.
+
+## D-007: Try PnLCalib for pitch calibration, then Ultralytics
+- Date: 2026-12-17
+- Status: active
+- Plan: 012, 013
+- Decision: Automatic pitch calibration is first tried with the PnLCalib weights. Only if they fail
+  the gate in plan 012 does the project become private and introduce Ultralytics.
+- Reason: The user chose this order. PnLCalib has trained weights for football broadcasts under
+  CC BY 4.0. Ultralytics is only a framework, and the project has no pitch model for it.
+- Rejected: Ultralytics first. Training our own model first, because it needs the SoccerNet data,
+  whose terms have not been checked.
+
+## D-008: One worktree and branch per plan
+- Date: 2026-12-17
+- Status: active
+- Plan: all
+- Decision: Each plan is developed in its own Git worktree on a `plan/...` branch. Agents may commit
+  there. Merging and pushing need the user's approval. Small fixes are exempt.
+- Reason: Several agents shared one folder and could overwrite each other or break each other's tests.
+- Rejected: One shared folder with the rule "be careful".
+
+## D-009: Finished plans are reviewed by a separate, smaller model
+- Date: 2026-12-17
+- Status: active
+- Plan: all
+- Decision: The subagent `plan-reviewer` checks each plan before it is `done`. It uses Haiku, or Sonnet
+  for changes to the data format, statistics or extraction. It must not change files.
+- Reason: The user wants an independent check at low cost. A fresh reviewer does not share the
+  author's assumptions.
+- Rejected: Self-review, because it repeats the author's mistakes. Haiku for everything, because
+  errors in geometry and statistics are hard to see.

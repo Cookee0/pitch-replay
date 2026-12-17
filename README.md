@@ -59,7 +59,8 @@ are start-inclusive and end-exclusive, with nonnegative finite seconds and
 an end no earlier than the start; bounds beyond the clip clamp to its end.
 Failed exports leave no partial video and preserve any existing destination.
 
-The licence rule is **no imported Python dependency under GPL/AGPL**. The
+GPL and AGPL Python dependencies are **allowed in optional extras only**; none is
+declared today. Distributing the program with one brings that licence's obligations. The
 BSD-licensed imageio-ffmpeg Python wrapper runs the wheel's GPL FFmpeg build
 as a separate program. Redistributors must follow that executable's licence
 or supply their own appropriately licensed build. See the
